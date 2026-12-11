@@ -1,10 +1,11 @@
 variable "prefix" {
-  type    = string
-  default = "clawhunt"
+  description = "资源名前缀，必须由 TF_VAR_prefix 或 tfvars 提供，模块内无默认值。"
+  type        = string
 }
 
 variable "env" {
-  type = string
+  description = "环境标识，必须由 TF_VAR_env 或 tfvars 提供。"
+  type        = string
 
   validation {
     condition     = contains(["dev", "staging", "prod"], var.env)
@@ -13,11 +14,13 @@ variable "env" {
 }
 
 variable "kms_key_id" {
-  type = string
+  description = "KMS 主密钥 ID，必须由 TF_VAR_kms_key_id 或 tfvars 提供。"
+  type        = string
 }
 
 variable "cors_origins" {
-  type = list(string)
+  description = "允许的 https 来源，必须由 TF_VAR_cors_origins 或 tfvars 提供。"
+  type        = list(string)
 
   validation {
     condition     = length(var.cors_origins) > 0 && alltrue([for o in var.cors_origins : can(regex("^https://[a-z0-9][a-z0-9.-]{2,80}$", o))])
@@ -26,5 +29,6 @@ variable "cors_origins" {
 }
 
 variable "app_role_name" {
-  type = string
+  description = "应用 RAM 角色名，必须由 TF_VAR_app_role_name 或 tfvars 提供。"
+  type        = string
 }

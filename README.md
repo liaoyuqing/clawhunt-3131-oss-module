@@ -34,35 +34,38 @@ scripts/run-local-checks.ps1 本地一键静态校验并落日志
 | Python 3 | >= 3.9 | `verify-plan.py`、`extract-ac2.py` 只用标准库；`restore-version.py` 需要 oss2（仅恢复对象时用，模块本身不依赖） |
 | ossutil / aliyun CLI | 当前版本 | 仅云端验收脚本使用，模块本身不依赖 |
 
-模块不需要任何外部账号即可完成 fmt 与 validate；plan 也只做配置展开，不需要真实凭据；
-只有 apply 与云端验收脚本需要真实阿里云 AK。
+模块内五个变量都没有默认值：所有可变配置只从 `TF_VAR_*` 环境变量或 `terraform.tfvars` 读，凭据只从 `ALICLOUD_ACCESS_KEY` / `ALICLOUD_SECRET_KEY` 环境变量读，代码与示例里不写任何真实值。
+模块不需要外部账号即可 fmt 与 validate；plan 也只做配置展开，不需要真实凭据，只有 apply 与云端验收脚本需要真实阿里云 AK。
 
 ## 入参
 
 | 变量 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `prefix` | string | 否（默认 `clawhunt`） | 资源名前缀，参与桶名与策略名 |
+| `prefix` | string | 是 | 资源名前缀，参与桶名与策略名 |
 | `env` | string | 是 | `dev` / `staging` / `prod`，参与桶名 |
 | `kms_key_id` | string | 是 | KMS 主密钥 ID，三个桶统一 SSE-KMS 加密 |
 | `cors_origins` | list(string) | 是 | 工作台与官网的 https 源，同时用于 CORS 与 Referer 白名单 |
 | `app_role_name` | string | 是 | 应用 RAM 角色名，最小权限策略附加到该角色 |
 
-变量校验会拒绝 `http://`、带路径或通配符的来源，以及空 `kms_key_id`、空角色名。
+变量校验会拒绝 `http://`、带路径或通配符的来源；五个变量均无默认值，缺一个 plan 就会报错，避免把生产参数写死在代码里。
 桶名固定为 `<prefix>-<env>-media`、`-exports`、`-backups` 三个。
 
 ## 运行
 
 ```bash
 cd envs/dev
-export ALICLOUD_ACCESS_KEY=...            # 仅 apply 与 plan 认证需要
-export ALICLOUD_SECRET_KEY=...
+export ALICLOUD_ACCESS_KEY=...  ALICLOUD_SECRET_KEY=...   # 仅 apply 与真实 plan 认证需要
+export TF_VAR_prefix=clawhunt TF_VAR_env=dev
+export TF_VAR_kms_key_id=<密钥ID>
+export TF_VAR_cors_origins='["https://workbench.example.com"]'
+export TF_VAR_app_role_name=clawhunt-app-dev
 terraform init -backend=false
 terraform validate
-terraform plan -out tfplan.bin -var kms_key_id=<密钥ID>
+terraform plan -out tfplan.bin
 terraform apply tfplan.bin
 ```
 
-`-var kms_key_id=...` 也可以写成 `envs/dev/terraform.tfvars`（参考同目录的 `terraform.tfvars.example`）。
+也可以把五个变量写进 `envs/dev/terraform.tfvars`（参考同目录的 `terraform.tfvars.example`），效果与 `TF_VAR_*` 相同。
 远程状态用 OSS 后端，示例见 `envs/dev/backend.tf.example`：换成客户自有桶并开启加密与版本控制即可。
 
 ## 三桶与生命周期
@@ -150,7 +153,7 @@ ossutil cp ./report-restored.pdf oss://clawhunt-prod-media/app/media/report.pdf 
 
 ## 本次云端实测（2026-12-12，cn-chengdu）
 
-由账号持有人提供测试 AK，在独立验证桶 `clawhunt-3131-verify-20261212041806-{media,exports,backups}` 上完成 AC1、AC3、AC4；
+由账号持有人提供测试 AK，在多组独立验证桶（`20261212041806`、`20261212051052`、`20261212051659`）上完成 AC1、AC3、AC4；
 AC2 用离线 plan 校验。验证桶（含全部历史版本）与临时 RAM 用户、策略在取证后已删除，仓库、日志与截图内不含 AK 或 Secret。
 
 | AC | 实测结果 | 证据 |

@@ -1,0 +1,12 @@
+# command: python scripts/extract-ac2.py --help
+# command: python scripts/extract-ac2.py plan.json
+# command: python scripts/restore-version.py --help
+# command: python scripts/restore-version.py
+usage: extract-ac2.py PLAN_JSON
+EXIT=0
+AC2_ASSERT_EXPORTS_7D=PASS
+EXIT=0
+usage: restore-version.py --bucket B --key K (--drop-delete-marker | --version-id V) [--region R] [--endpoint E]
+EXIT=0
+RESTORE_FAIL missing OSS credentials
+EXIT=1

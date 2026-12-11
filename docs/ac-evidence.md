@@ -16,8 +16,10 @@ AC2 完全在本地取证。下表是本次结论，后面各节保留在客户�
 
 ```bash
 cd envs/dev
+export TF_VAR_prefix=clawhunt TF_VAR_env=prod TF_VAR_kms_key_id=<KMS 主密钥 ID>
+export TF_VAR_cors_origins='["https://workbench.example.com"]' TF_VAR_app_role_name=clawhunt-app-prod
 terraform init -backend=false
-terraform apply -var kms_key_id=<KMS 主密钥 ID>
+terraform apply
 terraform output bucket_names
 ```
 
@@ -46,9 +48,12 @@ curl -s https://clawhunt-prod-media.oss-cn-hangzhou.aliyuncs.com/app/media/probe
 ## AC2 plan 输出中 exports 桶生命周期规则为 7 天过期
 
 ```bash
-cd envs/dev
+cd envs/dev                                          # 先按 terraform.tfvars.example 提供 5 个变量
+export TF_VAR_prefix=clawhunt TF_VAR_env=dev TF_VAR_kms_key_id=key-localcheck0001
+export TF_VAR_cors_origins='["https://workbench.example.com"]' TF_VAR_app_role_name=clawhunt-app-dev
 terraform plan -out tfplan.bin                      # 无需真实凭据，配置里没有 data source
 terraform show -json tfplan.bin > plan.json
+python3 ../../scripts/extract-ac2.py plan.json      # AC2 专项，PASS/EXIT=0
 python3 ../../scripts/verify-plan.py plan.json      # EXIT=0 表示 37 项断言全过
 grep -A3 'exports-expire-7d' <(terraform show tfplan.bin)   # 人读：能看到 days = 7
 ```
