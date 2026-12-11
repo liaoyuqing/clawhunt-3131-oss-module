@@ -91,17 +91,20 @@ printf 'v2\n' > v2.txt; ossutil cp v2.txt oss://clawhunt-prod-media/app/media/re
 # 2. 列出版本，抄下第一版的 versionId
 ossutil ls oss://clawhunt-prod-media/app/media/restore-demo.txt --all-versions
 
-# 3. 按版本号取回，再用它覆盖当前对象
-ossutil cp oss://clawhunt-prod-media/app/media/restore-demo.txt ./restored.txt --version-id <第一版 versionId>
-ossutil cp ./restored.txt oss://clawhunt-prod-media/app/media/restore-demo.txt -f
+# 3. 按版本号取回，并写回为新的当前版本（交付主命令，oss2）
+export OSS_ACCESS_KEY_ID=... OSS_ACCESS_KEY_SECRET=... OSS_REGION=cn-chengdu
+python scripts/restore-version.py --bucket clawhunt-prod-media \
+  --key app/media/restore-demo.txt --version-id <第一版 versionId>
 
-# 4. 内容比对，证明回到第一版
+# 4. 内容比对，证明回到第一版（脚本内部已比对，RESTORE_OK 即一致）
 cmp restored.txt v1.txt && echo RESTORED-OK
 ```
 
-预期：`cmp` 无差异并打印 `RESTORED-OK`；控制台的历史版本列表里能看到第 3 步产生的新版本。
-证据：`docs/checks/ac4-version-restore.log`（本次实测：v1/v2/delete marker 的 versionId 列表、删除后 GET 返回 404 NoSuchKey、按 v1 versionId 取回后 sha256 `b8063cfd…` 与 v1 相等）；`docs/checks/ac4-restore-window.png` 是同一次命令在 PowerShell 窗口里的真实截屏。
-脚本化：`bash scripts/verify-oss-ac.sh` 的 AC4 段会做同样的比对并断言内容一致；`VID_OLD` 由执行者从版本列表里取，避免脚本猜版本号。
+预期：脚本输出 `get_object ... HTTP 200`、`RESTORE_OK`，EXIT=0；控制台的历史版本列表里能看到第 3 步产生的新版本。
+等价替代：`ossutil cp ... --version-id` + `ossutil cp ./restored.txt ... -f`（已装 ossutil 时）。
+证据：`docs/checks/ac4-restore-script.log`（v3 用交付脚本在真实桶上重跑：delete marker 后 404 NoSuchKey、按 v1 versionId 取回 `HTTP 200 size=36`、sha256 `b8063cfd…` 一致、`RESTORE_OK`）；
+`docs/checks/ac4-version-restore.log` 与 `ac4-restore-window.png` 是同一 oss2 调用序列的固定参数版本，作为历史证据保留。
+脚本化验收：`bash scripts/verify-oss-ac.sh` 的 AC4 段（需 ossutil）会做同样的比对；`VID_OLD` 由执行者从版本列表里取，避免脚本猜版本号。
 
 ## 截图与文本证据
 
