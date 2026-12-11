@@ -120,6 +120,9 @@ python scripts/restore-version.py --bucket clawhunt-prod-media \
 完整参数：`--bucket`、`--key`、`--version-id`（可选）、`--region`（默认 cn-chengdu）、`--endpoint`（默认按 region 拼）。
 取证用的就是这支脚本：`docs/checks/ac4-restore-script.log`。
 
+另一种等价做法：直接删掉该对象的 delete marker（`ossutil rm oss://clawhunt-prod-media/app/media/report.pdf --version-id <delete marker 的 versionId>`），对象会回到上一版；
+本仓库主命令采用「旧版本内容写回」的方式，不依赖删除标记，恢复结果同样是一个新的当前版本。
+
 可选替代（ossutil 已安装时等价）：
 
 ```bash
