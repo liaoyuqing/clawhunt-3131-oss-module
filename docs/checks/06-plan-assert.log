@@ -1,4 +1,4 @@
-# command: python scripts/verify-plan.py plan.json
+﻿# command: python scripts/verify-plan.py plan.json
 PASS  AC2 exports 生命周期规则存在            
 PASS  AC2 exports expiration.days == 7
 PASS  media 版本控制 Enabled              

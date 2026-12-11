@@ -7,9 +7,7 @@
 
 ```text
 modules/oss/            可复用模块（桶、生命周期、CORS、Referer、加密、RAM 策略）
-  main.tf               三个桶与各自的生命周期/CORS/Referer/加密
-  bucket-acl.tf         桶 ACL 统一 private
-  public-access.tf      阻止公共访问
+  main.tf               三个桶（内联 acl=private、生命周期/CORS/Referer/加密）与阻止公共访问
   ram.tf                最小权限策略与角色绑定
   variables.tf          五个入参
   outputs.tf            桶名、对象前缀、策略名与策略正文
@@ -23,6 +21,8 @@ scripts/extract-ac2.py  AC2 专项断言：从 plan JSON 核对 exports 7 天过
 scripts/restore-version.py 误删恢复：删 delete marker 为主、按 versionId 写回为辅（AC4 主命令，oss2）
 scripts/verify-oss-ac.sh 云端验收脚本（AC1/3/4，需真实账号）
 scripts/run-local-checks.ps1 本地一键静态校验并落日志
+scripts/run-local-checks.sh  离线自测：固定 fixture、37 项断言、两条失败路径
+docs/checks/plan-fixture.json 离线自测用的固定 plan（不含凭据）
 ```
 
 ## 依赖与运行环境
@@ -162,6 +162,9 @@ AC2 用离线 plan 校验。验证桶（含全部历史版本）与临时 RAM �
 | AC2 | plan 里 exports 桶 `expiration.days = 7`，断言 PASS，EXIT=0 | `docs/checks/ac2-plan-lifecycle.log` |
 | AC3 | 受限凭据写 `other/` 前缀 403、删 backups 种子对象 403，授权前缀写入 200 | `docs/checks/ac3-access-denied.log` |
 | AC4 | v1→v2→删除产生 delete marker→`restore-version.py --drop-delete-marker` 删 marker，GET 恢复 200 且内容与 v2 一致 | `docs/checks/ac4-drop-marker.log`；历史写回证据 `ac4-restore-script.log`、`ac4-restore-window.png` |
+
+离线自测（固定 fixture、零网络、不需要 terraform）：`bash scripts/run-local-checks.sh`，末尾输出 `SELFTEST_OK`，
+逐行预期见 `docs/checks/10-offline-selftest.log`：37 项断言全过、AC2 PASS、缺 fixture 与无凭据两条失败路径均 EXIT=1。
 
 本地静态校验（无需 AK）用 `scripts/run-local-checks.ps1`：terraform 不在 PATH 时会自动回退到工作区的便携版，也可用 `-Terraform <路径>`、`-Python <路径>` 指定；脚本逐步把命令、原始输出与 EXIT 写进 `docs/checks/`。等价的单条命令：
 

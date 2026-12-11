@@ -55,7 +55,7 @@ def rule_by_id(bucket, rule_id):
 
 
 def main(path):
-    plan = json.load(open(path, encoding="utf-8"))
+    plan = json.load(open(path, encoding="utf-8-sig"))
 
     media = one(plan, "alicloud_oss_bucket", "media")
     exports = one(plan, "alicloud_oss_bucket", "exports")
@@ -87,10 +87,9 @@ def main(path):
         check(f"{name} 使用 KMS 加密", sse.get("sse_algorithm") == "KMS", f"alg={sse.get('sse_algorithm')}")
         check(f"{name} KMS key 由变量传入", bool(sse.get("kms_master_key_id")))
 
-    acls = items(plan, "alicloud_oss_bucket_acl")
     check("三个桶 ACL 均为 private",
-          len(acls) == 3 and all(a.get("acl") == "private" for a in acls),
-          f"found={len(acls)}")
+          all(b.get("acl") == "private" for _, b in buckets),
+          f"acls={[b.get('acl') for _, b in buckets]}")
     pabs = items(plan, "alicloud_oss_bucket_public_access_block")
     check("三个桶开启阻止公共访问",
           len(pabs) == 3 and all(p.get("block_public_access") is True for p in pabs),

@@ -2,8 +2,6 @@ import hashlib
 import os
 import sys
 
-import oss2
-
 
 def main():
     if "--help" in sys.argv:
@@ -18,6 +16,8 @@ def main():
         if not ak or not sk:
             print("RESTORE_FAIL missing OSS credentials")
             return 1
+        import oss2
+
         r = a.get("region") or "cn-chengdu"
         b = oss2.Bucket(oss2.AuthV4(ak, sk), a.get("endpoint") or "oss-%s.aliyuncs.com" % r, a["bucket"], region=r)
         if drop:

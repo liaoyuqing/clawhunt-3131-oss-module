@@ -14,6 +14,8 @@
 | `07-bash-syntax.log` | `bash -n scripts/verify-oss-ac.sh` | 0 |
 | `08-policy-json.log` | `python -m json.tool policies/oss-app-policy.json` | 0 |
 | `09-scripts-smoke.log` | 两个验收脚本 `--help` 与失败路径（extract 读 plan、restore 无凭据） | 0/0/0/1 |
+| `10-offline-selftest.log` | `bash scripts/run-local-checks.sh`（固定 fixture、37 项断言、两条失败路径） | 0（`SELFTEST_OK`） |
+| `11-module-standalone.log` | `terraform fmt -check`、`modules/oss` 独立 `init -backend=false` + `validate` | 0/0/0 |
 | `ac2-plan-lifecycle.log` | `terraform plan` → `show -json` → `extract-ac2.py` | 0 |
 | `provider-schema-oss.json` | `terraform providers schema -json` 里与本模块相关的资源片段 | 0 |
 

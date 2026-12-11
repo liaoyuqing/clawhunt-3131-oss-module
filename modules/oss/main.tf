@@ -17,6 +17,7 @@ locals {
 # media：会员上传的图片与附件，开版本控制，历史版本 30 天后清理。
 resource "alicloud_oss_bucket" "media" {
   bucket        = local.bucket_media
+  acl           = "private"
   force_destroy = false
 
   versioning {
@@ -59,6 +60,7 @@ resource "alicloud_oss_bucket" "media" {
 # exports：导出文件，7 天后自动删除；不保留历史版本。
 resource "alicloud_oss_bucket" "exports" {
   bucket        = local.bucket_exports
+  acl           = "private"
   force_destroy = false
 
   server_side_encryption_rule {
@@ -97,6 +99,7 @@ resource "alicloud_oss_bucket" "exports" {
 # backups：逻辑备份与日志归档，开版本控制；30 天转低频，180 天转归档。
 resource "alicloud_oss_bucket" "backups" {
   bucket        = local.bucket_backups
+  acl           = "private"
   force_destroy = false
 
   versioning {
@@ -144,4 +147,17 @@ resource "alicloud_oss_bucket" "backups" {
     allow_empty = false
     referers    = var.cors_origins
   }
+}
+
+# 阻止公共访问：三个桶都开启，公共 ACL 与公共策略一律拦截。
+# provider 2.x 把该能力放在独立资源上，桶资源本身没有 block_public_access 块。
+resource "alicloud_oss_bucket_public_access_block" "this" {
+  for_each = {
+    media   = alicloud_oss_bucket.media.bucket
+    exports = alicloud_oss_bucket.exports.bucket
+    backups = alicloud_oss_bucket.backups.bucket
+  }
+
+  bucket              = each.value
+  block_public_access = true
 }

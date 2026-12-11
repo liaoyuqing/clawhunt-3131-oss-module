@@ -1,4 +1,4 @@
-# command: python -m json.tool policies/oss-app-policy.json
+﻿# command: python -m json.tool policies/oss-app-policy.json
 {
     "Version": "1",
     "Statement": [

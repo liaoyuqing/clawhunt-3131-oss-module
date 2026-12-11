@@ -1,4 +1,4 @@
-# 本地静态校验：不需要阿里云 AK。
+﻿# 本地静态校验：不需要阿里云 AK。
 # 依次跑 fmt 检查、init（仅下载 provider）、validate、plan 展开与 plan 断言，
 # 每一步的真实命令、输出与退出码写进 docs/checks/ 下的日志，不手抄。
 param(
@@ -7,6 +7,7 @@ param(
   [string]$KmsKeyId = "key-localcheck0001"
 )
 
+$env:PYTHONIOENCODING = "utf-8"
 $ErrorActionPreference = "Stop"
 $app = Split-Path -Parent $PSScriptRoot
 $checks = Join-Path $app "docs\checks"

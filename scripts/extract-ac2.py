@@ -7,7 +7,7 @@ def main():
         print("usage: extract-ac2.py PLAN_JSON")
         return 0
     try:
-        p = json.load(open(sys.argv[1] if len(sys.argv) > 1 else "plan-ac2.json", encoding="utf-8"))
+        p = json.load(open(sys.argv[1] if len(sys.argv) > 1 else "plan-ac2.json", encoding="utf-8-sig"))
         root = p["planned_values"]["root_module"]
         ok = False
         for m in [root] + list(root.get("child_modules") or []):

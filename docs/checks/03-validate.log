@@ -1,3 +1,15 @@
-# command: terraform validate -no-color
-Success! The configuration is valid.
+﻿# command: terraform validate -no-color
+
+Warning: Argument is deprecated
+
+  with module.oss.alicloud_oss_bucket.media,
+  on ..\..\modules\oss\main.tf line 20, in resource "alicloud_oss_bucket" "media":
+  20:   acl           = "private"
+
+Field 'acl' has been deprecated since provider version 1.220.0. New resource
+'alicloud_oss_bucket_acl' instead.
+
+(and 2 more similar warnings elsewhere)
+Success! The configuration is valid, but there were some validation warnings
+as shown above.
 EXIT=0
