@@ -18,9 +18,9 @@ policies/               渲染后的 RAM 策略 JSON（审计用）
 docs/lifecycle-rules.md 生命周期规则表
 docs/ac-evidence.md     四条验收标准的取证步骤与预期输出
 docs/checks/            本地静态校验的真实日志（命令、输出、EXIT）
-scripts/verify-plan.py  对 plan 结果做断言（结构口径，36 项）
+scripts/verify-plan.py  对 plan 结果做断言（结构口径，37 项）
 scripts/extract-ac2.py  AC2 专项断言：从 plan JSON 核对 exports 7 天过期
-scripts/restore-version.py 按 versionId 恢复对象历史版本（AC4 主命令，oss2）
+scripts/restore-version.py 误删恢复：删 delete marker 为主、按 versionId 写回为辅（AC4 主命令，oss2）
 scripts/verify-oss-ac.sh 云端验收脚本（AC1/3/4，需真实账号）
 scripts/run-local-checks.ps1 本地一键静态校验并落日志
 ```
@@ -84,9 +84,11 @@ terraform apply tfplan.bin
 | --- | --- | --- |
 | `clawhunt-<env>-media/app/media/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
 | `clawhunt-<env>-exports/app/exports/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
-| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject` 与分片上传四动作 | `oss:DeleteObject` `oss:DeleteMultipleObjects` `oss:AbortMultipartUpload` |
+| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject`、`InitiateMultipartUpload`、`UploadPart`、`CompleteMultipartUpload`、`ListMultipartUploadParts` | —（策略不含任何删除动作） |
 
-`backups` 桶的删除动作不仅不授权，还写了一条显式 Deny：即使以后误挂别的允许删除的策略，备份对象仍然删不掉。
+`backups` 策略是纯 Allow：没有 `DeleteObject`、`DeleteMultipleObjects`、`AbortMultipartUpload`，也没有显式 Deny。
+删除保护由版本控制 + 30 天历史版本过期 + 180 天转 Archive 提供：即使应用误删，对象只多一个 delete marker，旧版本仍在；
+应用侧不需要 `GetObject`，读取与恢复由运维角色另行授权。
 没有授予任何桶级管理动作（列桶、改 ACL、改策略、配置生命周期），这些只能由管理员在控制台或本模块里做。
 渲染后的策略 JSON 见 `policies/oss-app-policy.json`，`terraform output oss_policy_document` 也能拿到同一份内容。
 
@@ -99,29 +101,26 @@ terraform apply tfplan.bin
 
 ## 恢复被误删或误覆盖的对象
 
-media 与 backups 开了版本控制，删除或覆盖只会产生新的删除标记/新版本，旧版本仍在。恢复分三步：
+media 与 backups 开了版本控制，删除只会产生 delete marker，覆盖只会产生新版本，旧内容都还在。恢复顺序如下：
 
 ```bash
-# 主命令：scripts/restore-version.py（oss2，凭据只从环境变量读）
 export OSS_ACCESS_KEY_ID=...        # 或 ALICLOUD_ACCESS_KEY / ALICLOUD_SECRET_KEY
 export OSS_ACCESS_KEY_SECRET=...
 export OSS_REGION=cn-chengdu
 
-# 1. 指定版本恢复：按 versionId 取回旧版本并写回为当前版本
+# 主路径（推荐）：对象被删除后，删掉它的 delete marker，对象立即回到上一版
+python scripts/restore-version.py --bucket clawhunt-prod-media \
+  --key app/media/report.pdf --drop-delete-marker
+
+# 次路径：把指定历史版本的内容写回成新的当前版本（覆盖或误写时用）
 python scripts/restore-version.py --bucket clawhunt-prod-media \
   --key app/media/report.pdf --version-id <要回到的那一版 versionId>
-
-# 2. 不指定版本：自动取当前版本之前的最近一版
-python scripts/restore-version.py --bucket clawhunt-prod-media \
-  --key app/media/report.pdf
 ```
 
-脚本只做「读旧版本 + 写回当前版本」，不删除任何历史版本；输出里的 `RESTORE_OK` 表示写回后的内容与恢复出的内容一致。
-完整参数：`--bucket`、`--key`、`--version-id`（可选）、`--region`（默认 cn-chengdu）、`--endpoint`（默认按 region 拼）。
-取证用的就是这支脚本：`docs/checks/ac4-restore-script.log`。
-
-另一种等价做法：直接删掉该对象的 delete marker（`ossutil rm oss://clawhunt-prod-media/app/media/report.pdf --version-id <delete marker 的 versionId>`），对象会回到上一版；
-本仓库主命令采用「旧版本内容写回」的方式，不依赖删除标记，恢复结果同样是一个新的当前版本。
+主路径只删一个 delete marker（`DeleteObject` 带该 marker 的 versionId），不复制数据、不产生新版本，输出 `DROP_MARKER_OK`；
+次路径读旧版本再写回，输出 `RESTORE_OK`，两条路径都不删除任何历史版本。
+完整参数：`--bucket`、`--key`、`--drop-delete-marker`、`--version-id`（次路径必填，取自历史版本列表）、`--region`（默认 cn-chengdu）、`--endpoint`。
+取证日志：主路径 `docs/checks/ac4-drop-marker.log`，次路径历史证据 `docs/checks/ac4-restore-script.log`。
 
 可选替代（ossutil 已安装时等价）：
 
@@ -147,7 +146,7 @@ ossutil cp ./report-restored.pdf oss://clawhunt-prod-media/app/media/report.pdf 
 | AC1 匿名访问返回 403 | `scripts/verify-oss-ac.sh` 的 AC1 段，或 `docs/ac-evidence.md` 的 curl 命令 | `http_status=403`，同时记录 AccessDenied 的 XML 正文 |
 | AC2 plan 里 exports 为 7 天过期 | `terraform plan -out ac2.tfplan` → `show -json` → `scripts/extract-ac2.py plan-ac2.json` | `AC2_ASSERT_EXPORTS_7D=PASS`，EXIT=0 |
 | AC3 越权前缀与删备份被拒 | 脚本 AC3 段（AssumeRole 换 STS 后写入 `other/` 前缀、删除 backups 对象） | 两条日志都出现 `AccessDenied`，且授权前缀内的写入仍成功 |
-| AC4 恢复上一版本 | `scripts/restore-version.py --version-id ...`（取回旧版本 → 写回 → 比对 sha256） | `RESTORE_OK`，EXIT=0 |
+| AC4 恢复上一版本 | `scripts/restore-version.py --drop-delete-marker`（删 marker → 对象回到上一版），次路径 `--version-id` 写回 | `DROP_MARKER_OK` / `RESTORE_OK`，EXIT=0 |
 
 ## 本次云端实测（2026-12-12，cn-chengdu）
 
@@ -159,7 +158,7 @@ AC2 用离线 plan 校验。验证桶（含全部历史版本）与临时 RAM �
 | AC1 | 匿名 GET 返回 HTTP 403，Code=AccessDenied（bucket acl），管理员 HEAD 同一对象成功 | `docs/checks/ac1-anonymous-403.log` |
 | AC2 | plan 里 exports 桶 `expiration.days = 7`，断言 PASS，EXIT=0 | `docs/checks/ac2-plan-lifecycle.log` |
 | AC3 | 受限凭据写 `other/` 前缀 403、删 backups 种子对象 403，授权前缀写入 200 | `docs/checks/ac3-access-denied.log` |
-| AC4 | v1→v2→删除产生 delete marker→`restore-version.py` 按 versionId 取回 v1 并写回，sha256 一致 | `docs/checks/ac4-restore-script.log`、`docs/checks/ac4-version-restore.log`、`docs/checks/ac4-restore-window.png` |
+| AC4 | v1→v2→删除产生 delete marker→`restore-version.py --drop-delete-marker` 删 marker，GET 恢复 200 且内容与 v2 一致 | `docs/checks/ac4-drop-marker.log`；历史写回证据 `ac4-restore-script.log`、`ac4-restore-window.png` |
 
 本地静态校验（无需 AK）用 `scripts/run-local-checks.ps1`：terraform 不在 PATH 时会自动回退到工作区的便携版，也可用 `-Terraform <路径>`、`-Python <路径>` 指定；脚本逐步把命令、原始输出与 EXIT 写进 `docs/checks/`。等价的单条命令：
 
@@ -173,7 +172,7 @@ terraform init -backend=false                      # EXIT=0
 terraform validate                                 # EXIT=0
 terraform plan -out tfplan.bin                     # EXIT=0
 terraform show -json tfplan.bin > plan.json
-python ../../scripts/verify-plan.py plan.json      # 36 项断言全通过
+python ../../scripts/verify-plan.py plan.json      # 37 项断言全通过
 ```
 
 ## 已知边界

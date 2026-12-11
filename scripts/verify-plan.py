@@ -112,7 +112,7 @@ def main(path):
     doc = json.loads(policy.get("policy_document") or "{}")
     statements = doc.get("Statement") or []
     allow = [s for s in statements if s.get("Effect") == "Allow"]
-    deny = [s for s in statements if s.get("Effect") == "Deny"]
+    check("策略不含显式 Deny", not any(s.get("Effect") == "Deny" for s in statements))
 
     media_bucket = media.get("bucket")
     exports_bucket = exports.get("bucket")
@@ -130,10 +130,10 @@ def main(path):
     for statement in allow:
         if any(backups_bucket in r for r in (statement.get("Resource") or [])):
             backup_actions |= set(statement.get("Action") or [])
-    check("backups 应用角色不可删除", not any("Delete" in a for a in backup_actions),
+    check("backups 应用角色无任何删除动作", not any("Delete" in a for a in backup_actions),
           f"actions={sorted(backup_actions)}")
-    check("backups 有显式拒绝删除语句",
-          any("oss:DeleteObject" in (s.get("Action") or []) for s in deny))
+    check("backups 分片上传可列已上传分片",
+          "oss:ListMultipartUploadParts" in backup_actions, f"actions={sorted(backup_actions)}")
 
     media_actions = set()
     for statement in allow:

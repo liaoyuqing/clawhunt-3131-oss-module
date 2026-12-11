@@ -20,15 +20,9 @@ locals {
           "oss:InitiateMultipartUpload",
           "oss:UploadPart",
           "oss:CompleteMultipartUpload",
+          "oss:ListMultipartUploadParts",
         ]
         Resource = ["acs:oss:*:*:${local.bucket_backups}/${local.app_prefix}/backups/*"]
-      },
-      {
-        # 显式拒绝优先于任何 Allow：即使后续误挂了别的策略，备份对象也删不掉。
-        Sid      = "BackupsDenyDelete"
-        Effect   = "Deny"
-        Action   = ["oss:DeleteObject", "oss:DeleteMultipleObjects", "oss:AbortMultipartUpload"]
-        Resource = ["acs:oss:*:*:${local.bucket_backups}/*"]
       },
     ]
   }
@@ -37,7 +31,7 @@ locals {
 resource "alicloud_ram_policy" "oss_app" {
   policy_name     = local.policy_name
   policy_document = jsonencode(local.oss_app_policy_document)
-  description     = "对象存储最小权限：media/exports 前缀读写，backups 前缀只写不可删。"
+  description     = "对象存储最小权限：media/exports 前缀读写，backups 前缀只写（无删除动作）。"
   force           = true
 }
 

@@ -10,7 +10,7 @@ AC2 完全在本地取证。下表是本次结论，后面各节保留在客户�
 | AC1 | 匿名 GET 返回 HTTP 403，Code=AccessDenied（bucket acl），对象本身存在 | `docs/checks/ac1-anonymous-403.log` |
 | AC2 | plan 中 exports 桶 `expiration.days = 7`，断言 PASS，EXIT=0 | `docs/checks/ac2-plan-lifecycle.log` |
 | AC3 | 受限凭据写 `other/` 前缀 403、删 backups 种子对象 403，授权前缀写 200 | `docs/checks/ac3-access-denied.log` |
-| AC4 | v1→v2→删除产生 delete marker→按 versionId 取回 v1，sha256 一致 | `docs/checks/ac4-version-restore.log`、`docs/checks/ac4-restore-window.png` |
+| AC4 | v1→v2→删除产生 delete marker→删 marker 后 GET 200，sha256 与删除前 v2 一致 | `docs/checks/ac4-drop-marker.log`；历史写回证据 `ac4-restore-script.log`、`ac4-restore-window.png` |
 
 ## 前置：模块已 apply
 
@@ -49,12 +49,12 @@ curl -s https://clawhunt-prod-media.oss-cn-hangzhou.aliyuncs.com/app/media/probe
 cd envs/dev
 terraform plan -out tfplan.bin                      # 无需真实凭据，配置里没有 data source
 terraform show -json tfplan.bin > plan.json
-python3 ../../scripts/verify-plan.py plan.json      # EXIT=0 表示 36 项断言全过
+python3 ../../scripts/verify-plan.py plan.json      # EXIT=0 表示 37 项断言全过
 grep -A3 'exports-expire-7d' <(terraform show tfplan.bin)   # 人读：能看到 days = 7
 ```
 
 预期：`plan` 里 `module.oss.alicloud_oss_bucket.exports` 的 `lifecycle_rule` 显示 `expiration { days = 7 }`；
-断言脚本输出 `PASS  AC2 exports expiration.days == 7`，末尾 `合计 36 项断言，通过 36 项，失败 0 项`。
+断言脚本输出 `PASS  AC2 exports expiration.days == 7`，末尾 `合计 37 项断言，通过 37 项，失败 0 项`。
 证据：`docs/checks/04-plan.log`（plan 全文）、`docs/checks/06-plan-assert.log`（断言逐条结果），两份都是本机真实跑出来的。
 
 ## AC3 应用角色写入未授权前缀、删除 backups 对象均返回 AccessDenied
@@ -78,33 +78,32 @@ ossutil cp probe.txt oss://clawhunt-prod-media/app/media/probe-by-app.txt -f
 ```
 
 预期：第 3、4 步的 stderr 出现 `AccessDenied`（或 `You have no right to access this object`），`EXIT` 非 0；第 5 步 `EXIT=0`。
-证据：`docs/checks/ac3-access-denied.log`（本次实测用临时 RAM 用户 + 受限 AK 代替 STS，策略与 `policies/oss-app-policy.json` 同构：越权前缀 403 `AccessDenied` RequestId 6B1C5C8E488C3832357BE404，删 backups 对象 403 `Access denied by bucket policy` RequestId 6B1C5C8E29E31A333009BA27，授权前缀写入 200）。
+证据：`docs/checks/ac3-access-denied.log`（本次实测用临时 RAM 用户 + 受限 AK 代替 STS，策略与 `policies/oss-app-policy.json` 同构：越权前缀 403 `AccessDenied` RequestId 6B1C6707D888493233AB2D0A，删 backups 对象 403 `AccessDenied` RequestId 6B1C6708BE40FC30356F1816，授权前缀写入 200）。删除被拒是因为策略只授写、未授 `DeleteObject`，不是显式 Deny。
 云端侧同样能在操作审计里看到这两条被拒记录：RAM 角色的 `PutObject` 与 `DeleteObject` 请求返回 403。
 
-## AC4 按 README 命令恢复已删除对象的上一版本
+## AC4 按 README 命令恢复被删除的对象（删 delete marker 主路径）
 
 ```bash
-# 1. 造出两个版本
+# 1. 造出两个版本并删除（版本控制下删除产生 delete marker）
 printf 'v1\n' > v1.txt; ossutil cp v1.txt oss://clawhunt-prod-media/app/media/restore-demo.txt -f
 printf 'v2\n' > v2.txt; ossutil cp v2.txt oss://clawhunt-prod-media/app/media/restore-demo.txt -f
+ossutil rm oss://clawhunt-prod-media/app/media/restore-demo.txt -f
 
-# 2. 列出版本，抄下第一版的 versionId
-ossutil ls oss://clawhunt-prod-media/app/media/restore-demo.txt --all-versions
-
-# 3. 按版本号取回，并写回为新的当前版本（交付主命令，oss2）
+# 2. 主路径：删掉最新 delete marker，对象立即回到删除前的 v2
 export OSS_ACCESS_KEY_ID=... OSS_ACCESS_KEY_SECRET=... OSS_REGION=cn-chengdu
 python scripts/restore-version.py --bucket clawhunt-prod-media \
-  --key app/media/restore-demo.txt --version-id <第一版 versionId>
+  --key app/media/restore-demo.txt --drop-delete-marker
 
-# 4. 内容比对，证明回到第一版（脚本内部已比对，RESTORE_OK 即一致）
-cmp restored.txt v1.txt && echo RESTORED-OK
+# 3. 次路径：覆盖或误写时，把指定历史版本写回为新的当前版本
+python scripts/restore-version.py --bucket clawhunt-prod-media \
+  --key app/media/restore-demo.txt --version-id <要回到的那一版 versionId>
 ```
 
-预期：脚本输出 `get_object ... HTTP 200`、`RESTORE_OK`，EXIT=0；控制台的历史版本列表里能看到第 3 步产生的新版本。
-等价替代：`ossutil cp ... --version-id` + `ossutil cp ./restored.txt ... -f`（已装 ossutil 时）。
-证据：`docs/checks/ac4-restore-script.log`（v3 用交付脚本在真实桶上重跑：delete marker 后 404 NoSuchKey、按 v1 versionId 取回 `HTTP 200 size=36`、sha256 `b8063cfd…` 一致、`RESTORE_OK`）；
-`docs/checks/ac4-version-restore.log` 与 `ac4-restore-window.png` 是同一 oss2 调用序列的固定参数版本，作为历史证据保留。
-脚本化验收：`bash scripts/verify-oss-ac.sh` 的 AC4 段（需 ossutil）会做同样的比对；`VID_OLD` 由执行者从版本列表里取，避免脚本猜版本号。
+预期：主路径输出 `delete_object(versionId=...): HTTP 204` 与 `DROP_MARKER_OK`，EXIT=0，GET 恢复 200 且内容等于删除前的版本；
+次路径输出 `RESTORE_OK`，EXIT=0，历史版本列表里多一个写回产生的新版本（`--version-id` 必填）。
+证据：`docs/checks/ac4-drop-marker.log`（本次实测：v1/v2 后 delete marker 使 GET 404 NoSuchKey，删除 marker 返回 HTTP 204，恢复后 sha256 42f2b571… 与 v2 完全一致，`DROP_MARKER_OK`，EXIT=0）；
+`docs/checks/ac4-restore-script.log` 是写回路径的历史证据，`ac4-version-restore.log` 与 `ac4-restore-window.png` 为同一 oss2 调用序列的固定参数版本。
+脚本化验收：`bash scripts/verify-oss-ac.sh` 的 AC4 段（需 ossutil）保留写回路径作对照；主路径以 `restore-version.py --drop-delete-marker` 为准。
 
 ## 截图与文本证据
 

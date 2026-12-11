@@ -277,7 +277,7 @@ Terraform will perform the following actions:
       + attachment_count = (known after apply)
       + create_time      = (known after apply)
       + default_version  = (known after apply)
-      + description      = "对象存储最小权限：media/exports 前缀读写，backups 前缀只写不可删。"
+      + description      = "对象存储最小权限：media/exports 前缀读写，backups 前缀只写（无删除动作）。"
       + document         = (known after apply)
       + force            = true
       + id               = (known after apply)
@@ -304,24 +304,13 @@ Terraform will perform the following actions:
                           + "oss:InitiateMultipartUpload",
                           + "oss:UploadPart",
                           + "oss:CompleteMultipartUpload",
+                          + "oss:ListMultipartUploadParts",
                         ]
                       + Effect   = "Allow"
                       + Resource = [
                           + "acs:oss:*:*:clawhunt-dev-backups/app/backups/*",
                         ]
                       + Sid      = "BackupsWriteOnly"
-                    },
-                  + {
-                      + Action   = [
-                          + "oss:DeleteObject",
-                          + "oss:DeleteMultipleObjects",
-                          + "oss:AbortMultipartUpload",
-                        ]
-                      + Effect   = "Deny"
-                      + Resource = [
-                          + "acs:oss:*:*:clawhunt-dev-backups/*",
-                        ]
-                      + Sid      = "BackupsDenyDelete"
                     },
                 ]
               + Version   = "1"

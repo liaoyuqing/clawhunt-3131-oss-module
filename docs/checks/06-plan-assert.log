@@ -27,14 +27,15 @@ PASS  backups CORS 方法恰为 GET/PUT/HEAD
 PASS  backups CORS 来源无通配符             
 PASS  backups 禁止空 Referer             
 PASS  backups Referer 白名单与 CORS 来源一致  
+PASS  策略不含显式 Deny                     
 PASS  RAM 授权 media 前缀                 
 PASS  RAM 授权 exports 前缀               
 PASS  RAM 授权 backups 前缀               
 PASS  RAM 未授权桶级管理动作                   
-PASS  backups 应用角色不可删除                
-PASS  backups 有显式拒绝删除语句               
+PASS  backups 应用角色无任何删除动作             
+PASS  backups 分片上传可列已上传分片             
 PASS  media 具备 Put/Get/DeleteObject   
 PASS  策略挂到应用角色                        
 
-合计 36 项断言，通过 36 项，失败 0 项
+合计 37 项断言，通过 37 项，失败 0 项
 EXIT=0

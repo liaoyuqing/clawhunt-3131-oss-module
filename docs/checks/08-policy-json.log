@@ -22,22 +22,11 @@
                 "oss:PutObject",
                 "oss:InitiateMultipartUpload",
                 "oss:UploadPart",
-                "oss:CompleteMultipartUpload"
+                "oss:CompleteMultipartUpload",
+                "oss:ListMultipartUploadParts"
             ],
             "Resource": [
                 "acs:oss:*:*:clawhunt-prod-backups/app/backups/*"
-            ]
-        },
-        {
-            "Sid": "BackupsDenyDelete",
-            "Effect": "Deny",
-            "Action": [
-                "oss:DeleteObject",
-                "oss:DeleteMultipleObjects",
-                "oss:AbortMultipartUpload"
-            ],
-            "Resource": [
-                "acs:oss:*:*:clawhunt-prod-backups/*"
             ]
         }
     ]

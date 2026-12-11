@@ -4,7 +4,11 @@
     {
       "Sid": "MediaAndExportsObjectReadWrite",
       "Effect": "Allow",
-      "Action": ["oss:PutObject", "oss:GetObject", "oss:DeleteObject"],
+      "Action": [
+        "oss:PutObject",
+        "oss:GetObject",
+        "oss:DeleteObject"
+      ],
       "Resource": [
         "acs:oss:*:*:clawhunt-prod-media/app/media/*",
         "acs:oss:*:*:clawhunt-prod-exports/app/exports/*"
@@ -17,15 +21,12 @@
         "oss:PutObject",
         "oss:InitiateMultipartUpload",
         "oss:UploadPart",
-        "oss:CompleteMultipartUpload"
+        "oss:CompleteMultipartUpload",
+        "oss:ListMultipartUploadParts"
       ],
-      "Resource": ["acs:oss:*:*:clawhunt-prod-backups/app/backups/*"]
-    },
-    {
-      "Sid": "BackupsDenyDelete",
-      "Effect": "Deny",
-      "Action": ["oss:DeleteObject", "oss:DeleteMultipleObjects", "oss:AbortMultipartUpload"],
-      "Resource": ["acs:oss:*:*:clawhunt-prod-backups/*"]
+      "Resource": [
+        "acs:oss:*:*:clawhunt-prod-backups/app/backups/*"
+      ]
     }
   ]
 }

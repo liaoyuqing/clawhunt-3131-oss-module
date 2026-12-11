@@ -1,29 +1,30 @@
 # AC3 最小权限验证：临时 RAM 用户（策略与交付 modules/oss/ram.tf 同构）
-# 区域: cn-chengdu  桶: clawhunt-3131-verify-20261212041806-media / clawhunt-3131-verify-20261212041806-backups（验证后已删除）
-# 时间: 2026-12-12 04:26:51 +08
+# 区域: cn-chengdu  桶: clawhunt-3131-verify-20261212051052-media / clawhunt-3131-verify-20261212051052-backups（验证后已删除）
+# 时间: 2026-12-12 05:11:32 +08
 # 说明: 环境无 aliyun CLI / STS SDK，这里创建临时 RAM 用户并签发受限 AK 作为等价取证；
 #       策略内容与仓库 policies/oss-app-policy.json 一致（仅替换桶名/前缀）。
 
 $ CreatePolicy clawhunt-3131-verify-oss-min: OK
 $ CreateUser clawhunt-3131-verify-app: OK
-$ CreateAccessKey: AccessKeyId=已隐藏（AK 前缀不落盘）（完整值仅在本进程内存中使用）
+$ CreateAccessKey: AccessKeyId=LTAI***rb（完整值仅在本进程内存中使用）
 $ AttachPolicyToUser clawhunt-3131-verify-oss-min -> clawhunt-3131-verify-app: OK
 
 $ 受限凭据写入未授权前缀（media 桶 other/ 前缀）
-  结果: HTTP 403 AccessDenied  RequestId=6B1C5C8E488C3832357BE404
+  结果: HTTP 403 AccessDenied  RequestId=6B1C6707D888493233AB2D0A
   响应: You have no right to access this object because of bucket acl.
-  响应XML: {"Code": "AccessDenied", "Message": "You have no right to access this object because of bucket acl.", "RequestId": "6B1C5C8E488C3832357BE404", "HostId": "clawhunt-3131-verify-20261212041806-media.oss-cn-chengdu.aliyuncs.com", "AccessDeniedDetail": "\n    ", "EC": "0003-00000001", "RecommendDoc": "https://api.aliyun.com/troubleshoot?q=0003-00000001"}
+  响应XML: {"Code": "AccessDenied", "Message": "You have no right to access this object because of bucket acl.", "RequestId": "6B1C6707D888493233AB2D0A", "HostId": "clawhunt-3131-verify-20261212051052-media.oss-cn-chengdu.aliyuncs.com", "AccessDeniedDetail": "\n    ", "EC": "0003-00000001", "RecommendDoc": "https://api.aliyun.com/troubleshoot?q=0003-00000001"}
 
-$ 管理员预置对象 oss://clawhunt-3131-verify-20261212041806-backups/app/backups/seed.bin（供删除尝试）
+$ 管理员预置对象 oss://clawhunt-3131-verify-20261212051052-backups/app/backups/seed.bin（供删除尝试）
 $ 受限凭据删除 backups 桶对象 app/backups/seed.bin
-  结果: HTTP 403 AccessDenied  RequestId=6B1C5C8E29E31A333009BA27
-  响应: Access denied by bucket policy.
-  响应XML: {"Code": "AccessDenied", "Message": "Access denied by bucket policy.", "RequestId": "6B1C5C8E29E31A333009BA27", "HostId": "clawhunt-3131-verify-20261212041806-backups.oss-cn-chengdu.aliyuncs.com", "AccessDeniedDetail": "\n    ", "Bucket": "clawhunt-3131-verify-20261212041806-backups", "User": "已隐藏", "EC": "0003-00000201", "RecommendDoc": "https://api.aliyun.com/troubleshoot?q=0003-00000201"}
+  结果: HTTP 403 AccessDenied  RequestId=6B1C6708BE40FC30356F1816
+  响应: You have no right to access this object because of bucket acl.
+  响应XML: {"Code": "AccessDenied", "Message": "You have no right to access this object because of bucket acl.", "RequestId": "6B1C6708BE40FC30356F1816", "HostId": "clawhunt-3131-verify-20261212051052-backups.oss-cn-chengdu.aliyuncs.com", "AccessDeniedDetail": "\n    ", "EC": "0003-00000001", "RecommendDoc": "https://api.aliyun.com/troubleshoot?q=0003-00000001"}
 
 $ 对照：受限凭据写入授权前缀（media 桶 app/media/ 前缀）
   结果: HTTP 200 ETag=7ADBF85100CF10684E99C2DD2FEB0569（授权前缀可写）
 
-# 结论: 未授权前缀写入 403 AccessDenied；backups 删除 403 AccessDenied（Deny 生效）；授权前缀写入 200。
-! 清理步骤异常: 'DeleteAccessKeyRequest' object has no attribute 'set_AccessKeyId'
-! DeleteUser 异常: HTTP Status: 409 Error:DeleteConflict.User.Policy The user must not have any attached policies. RequestID: 01A266C9-8E49-521A-9DE1-4A5A3CCFDBC5
-! DeletePolicy 异常: HTTP Status: 409 Error:DeleteConflict.Policy.User The policy is attached by some user RequestID: 01A266C9-8F2D-5B25-A2CF-2789CF15EBA7
+# 结论: 未授权前缀写入 403 AccessDenied；backups 删除 403 AccessDenied（策略只授写、未授 DeleteObject）；授权前缀写入 200。
+$ DeleteAccessKey: OK
+$ DetachPolicyFromUser: OK
+$ DeleteUser: OK
+$ DeletePolicy: OK
