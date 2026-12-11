@@ -1,4 +1,5 @@
-# command: cd envs/dev; terraform plan -out ac2.tfplan; terraform show -json ac2.tfplan > plan-ac2.json; python ../../scripts/extract-ac2.py plan-ac2.json
+﻿# command: cd envs/dev; terraform plan -no-color -out ac2.tfplan; terraform show -json ac2.tfplan > plan-ac2.json; python ../../scripts/extract-ac2.py plan-ac2.json
+# env: TF_VAR_prefix=clawhunt, TF_VAR_env=dev, TF_VAR_kms_key_id=key-localcheck0001, TF_VAR_app_role_name=clawhunt-app-dev, TF_VAR_cors_origins=https://console.example.com + https://www.example.com; ALICLOUD_* 为一次性假凭据
 
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
@@ -8,7 +9,7 @@ Terraform will perform the following actions:
 
   # module.oss.alicloud_oss_bucket.backups will be created
   + resource "alicloud_oss_bucket" "backups" {
-      + acl                                      = (known after apply)
+      + acl                                      = "private"
       + bucket                                   = "clawhunt-dev-backups"
       + creation_date                            = (known after apply)
       + extranet_endpoint                        = (known after apply)
@@ -34,7 +35,7 @@ Terraform will perform the following actions:
               + "HEAD",
             ]
           + allowed_origins = [
-              + "https://workbench.example.com",
+              + "https://console.example.com",
               + "https://www.example.com",
             ]
           + expose_headers  = [
@@ -74,7 +75,7 @@ Terraform will perform the following actions:
       + referer_config {
           + allow_empty = false
           + referers    = [
-              + "https://workbench.example.com",
+              + "https://console.example.com",
               + "https://www.example.com",
             ]
         }
@@ -91,7 +92,7 @@ Terraform will perform the following actions:
 
   # module.oss.alicloud_oss_bucket.exports will be created
   + resource "alicloud_oss_bucket" "exports" {
-      + acl                                      = (known after apply)
+      + acl                                      = "private"
       + bucket                                   = "clawhunt-dev-exports"
       + creation_date                            = (known after apply)
       + extranet_endpoint                        = (known after apply)
@@ -117,7 +118,7 @@ Terraform will perform the following actions:
               + "HEAD",
             ]
           + allowed_origins = [
-              + "https://workbench.example.com",
+              + "https://console.example.com",
               + "https://www.example.com",
             ]
           + expose_headers  = [
@@ -147,7 +148,7 @@ Terraform will perform the following actions:
       + referer_config {
           + allow_empty = false
           + referers    = [
-              + "https://workbench.example.com",
+              + "https://console.example.com",
               + "https://www.example.com",
             ]
         }
@@ -160,7 +161,7 @@ Terraform will perform the following actions:
 
   # module.oss.alicloud_oss_bucket.media will be created
   + resource "alicloud_oss_bucket" "media" {
-      + acl                                      = (known after apply)
+      + acl                                      = "private"
       + bucket                                   = "clawhunt-dev-media"
       + creation_date                            = (known after apply)
       + extranet_endpoint                        = (known after apply)
@@ -186,7 +187,7 @@ Terraform will perform the following actions:
               + "HEAD",
             ]
           + allowed_origins = [
-              + "https://workbench.example.com",
+              + "https://console.example.com",
               + "https://www.example.com",
             ]
           + expose_headers  = [
@@ -215,7 +216,7 @@ Terraform will perform the following actions:
       + referer_config {
           + allow_empty = false
           + referers    = [
-              + "https://workbench.example.com",
+              + "https://console.example.com",
               + "https://www.example.com",
             ]
         }
@@ -228,27 +229,6 @@ Terraform will perform the following actions:
       + versioning {
           + status = "Enabled"
         }
-    }
-
-  # module.oss.alicloud_oss_bucket_acl.this["backups"] will be created
-  + resource "alicloud_oss_bucket_acl" "this" {
-      + acl    = "private"
-      + bucket = "clawhunt-dev-backups"
-      + id     = (known after apply)
-    }
-
-  # module.oss.alicloud_oss_bucket_acl.this["exports"] will be created
-  + resource "alicloud_oss_bucket_acl" "this" {
-      + acl    = "private"
-      + bucket = "clawhunt-dev-exports"
-      + id     = (known after apply)
-    }
-
-  # module.oss.alicloud_oss_bucket_acl.this["media"] will be created
-  + resource "alicloud_oss_bucket_acl" "this" {
-      + acl    = "private"
-      + bucket = "clawhunt-dev-media"
-      + id     = (known after apply)
     }
 
   # module.oss.alicloud_oss_bucket_public_access_block.this["backups"] will be created
@@ -332,7 +312,7 @@ Terraform will perform the following actions:
       + role_name   = "clawhunt-app-dev"
     }
 
-Plan: 11 to add, 0 to change, 0 to destroy.
+Plan: 8 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
   + bucket_names    = {
@@ -346,6 +326,17 @@ Changes to Outputs:
       + media   = "app/media/"
     }
   + oss_policy_name = "clawhunt-dev-oss-app-access"
+
+Warning: Argument is deprecated
+
+  with module.oss.alicloud_oss_bucket.media,
+  on ..\..\modules\oss\main.tf line 20, in resource "alicloud_oss_bucket" "media":
+  20:   acl           = "private"
+
+Field 'acl' has been deprecated since provider version 1.220.0. New resource
+'alicloud_oss_bucket_acl' instead.
+
+(and 2 more similar warnings elsewhere)
 
 ─────────────────────────────────────────────────────────────────────────────
 
