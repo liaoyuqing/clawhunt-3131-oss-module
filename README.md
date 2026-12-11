@@ -17,6 +17,8 @@ docs/lifecycle-rules.md 生命周期规则表
 docs/ac-evidence.md     四条验收标准的取证步骤与预期输出
 docs/checks/            本地静态校验的真实日志（命令、输出、EXIT）
 scripts/offline-check.py  单脚本离线校验：42 项断言（生命周期/SSE/ACL/PAB/CORS/Referer/RAM/policy）
+scripts/extract-ac2.py   AC2 证据脚本：从 plan JSON 断言 exports 7 天过期
+scripts/restore-version.py AC4 云端恢复：删 delete marker / 按 versionId 写回（需 oss2）
 scripts/verify-oss-ac.sh 云端验收脚本（AC1/3/4，需真实账号）
 scripts/run-local-checks.ps1 本地一键静态校验并落日志
 scripts/run-local-checks.sh  离线自测：固定 fixture、42 项断言、失败路径
@@ -29,7 +31,7 @@ docs/checks/plan-fixture.json 离线自测用的固定 plan（不含凭据）
 | --- | --- | --- |
 | Terraform | >= 1.6（本次实测 1.17.3） | 只用内置 provider 机制，无额外插件 |
 | aliyun/alicloud provider | ~> 2.3（本次实测 2.3.0） | 桶、ACL、阻止公共访问、RAM 策略均由该 provider 管理 |
-| Python 3 | >= 3.9 | `offline-check.py` 只用标准库；模块本身无 Python 依赖 |
+| Python 3 | >= 3.9 | `offline-check.py`、`extract-ac2.py` 只用标准库；`restore-version.py` 仅云端恢复用 oss2 |
 | ossutil / aliyun CLI | 当前版本 | 仅云端验收脚本使用，模块本身不依赖 |
 
 模块内五个变量都没有默认值：所有可变配置只从 `TF_VAR_*` 环境变量或 `terraform.tfvars` 读，凭据只从 `ALICLOUD_ACCESS_KEY` / `ALICLOUD_SECRET_KEY` 环境变量读，代码与示例里不写任何真实值。

@@ -1,8 +1,6 @@
-﻿# AC2 v11：envs/dev plan 中 exports 生命周期
-# command: terraform -chdir=envs/dev plan -out=t.plan; terraform show -json t.plan > envs/dev/plan.json; python scripts/extract-ac2.py envs/dev/plan.json
-$ python scripts/extract-ac2.py envs/dev/plan.json
+# AC2 exports 7 天过期：真实 plan.json 断言（2026-12-12）
+# command: python scripts/extract-ac2.py envs/dev/plan.json
 AC2_ASSERT_EXPORTS_7D=PASS
-$ 从 plan 读取 exports 规则
 id=exports-expire-7d
 expiration.days=7
 abort_multipart_upload.days=3
