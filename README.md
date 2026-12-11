@@ -74,9 +74,10 @@ terraform apply tfplan.bin
 | --- | --- | --- | --- | --- |
 | media | 会员上传的图片与附件 | Enabled | 历史版本清理 | 30 天 |
 | exports | 导出文件 | 未开启 | 过期删除 | 7 天 |
-| backups | 逻辑备份与日志归档 | Enabled | 转低频 / 转归档 / 历史版本清理 | 30 天 IA / 180 天 Archive / 30 天 |
+| backups | 逻辑备份与日志归档 | Enabled | 转低频 / 转归档 / 历史版本清理（前缀 `app/backups/`） | 30 天 IA / 180 天 Archive / 30 天 |
 
 三桶都开启阻止公共访问，ACL 为 private，默认加密为 SSE-KMS；未完成的分片上传会在 3 到 7 天后被中止清理。
+backups 的转档规则只作用于 `app/backups/`；转 Archive 后读取需先 Restore，`scripts/restore-version.py` 与 `docs/lifecycle-rules.md` 已说明恢复路径。
 完整字段与取值口径见 `docs/lifecycle-rules.md`。
 
 ## 最小权限

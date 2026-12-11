@@ -97,6 +97,7 @@ resource "alicloud_oss_bucket" "exports" {
 }
 
 # backups：逻辑备份与日志归档，开版本控制；30 天转低频，180 天转归档。
+# 转 Archive 后读取需先 Restore；恢复脚本与 docs/lifecycle-rules.md 已说明。
 resource "alicloud_oss_bucket" "backups" {
   bucket        = local.bucket_backups
   acl           = "private"
@@ -114,7 +115,7 @@ resource "alicloud_oss_bucket" "backups" {
   lifecycle_rule {
     id      = "backups-tier-and-expire"
     enabled = true
-    prefix  = ""
+    prefix  = "app/backups/"
 
     transitions {
       days          = 30
