@@ -74,7 +74,7 @@ terraform apply tfplan.bin
 | --- | --- | --- | --- | --- |
 | media | 会员上传的图片与附件 | Enabled | 历史版本清理 | 30 天 |
 | exports | 导出文件 | 未开启 | 过期删除 | 7 天 |
-| backups | 逻辑备份与日志归档 | Enabled | 转低频 / 转归档 / 历史版本清理（前缀 `app/backups/`） | 30 天 IA / 180 天 Archive / 30 天 |
+| backups | 逻辑备份与日志归档 | Enabled | 转低频 / 转归档（前缀 `app/backups/`） | 30 天 IA / 180 天 Archive |
 
 三桶都开启阻止公共访问，ACL 为 private，默认加密为 SSE-KMS；未完成的分片上传会在 3 到 7 天后被中止清理。
 backups 的转档规则只作用于 `app/backups/`；转 Archive 后读取需先 Restore，`scripts/restore-version.py` 与 `docs/lifecycle-rules.md` 已说明恢复路径。
@@ -91,7 +91,7 @@ backups 的转档规则只作用于 `app/backups/`；转 Archive 后读取需先
 | `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject`、`InitiateMultipartUpload`、`UploadPart`、`CompleteMultipartUpload`、`ListMultipartUploadParts` | —（策略不含任何删除动作） |
 
 `backups` 策略是纯 Allow：没有 `DeleteObject`、`DeleteMultipleObjects`、`AbortMultipartUpload`，也没有显式 Deny。
-删除保护由版本控制 + 30 天历史版本过期 + 180 天转 Archive 提供：即使应用误删，对象只多一个 delete marker，旧版本仍在；
+删除保护由版本控制 + 180 天转 Archive 提供：即使应用误删，对象只多一个 delete marker，旧版本仍在；
 应用侧不需要 `GetObject`，读取与恢复由运维角色另行授权。
 没有授予任何桶级管理动作（列桶、改 ACL、改策略、配置生命周期），这些只能由管理员在控制台或本模块里做。
 渲染后的策略 JSON 见 `policies/oss-app-policy.json`，`terraform output oss_policy_document` 也能拿到同一份内容。

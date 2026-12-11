@@ -3,7 +3,7 @@ p=json.load(open(sys.argv[1],encoding="utf-8-sig"));q=json.load(open(sys.argv[2]
 R=p["resource_changes"];D={x["name"]:x["change"]["after"]for x in R if x["type"]=="alicloud_oss_bucket"}
 m,e,k=D["media"],D["exports"],D["backups"];B=[("media",m),("exports",e),("backups",k)]
 L="lifecycle_rule";M=m[L][0];E=e[L][0];K=k[L][0];T=K["transitions"];P={(x["days"],x["storage_class"])for x in T}
-C=[E["id"]=="exports-expire-7d",E["expiration"][0]["days"]==7,m["versioning"][0]["status"]=="Enabled",M["noncurrent_version_expiration"][0]["days"]==30,not M["expiration"],k["versioning"][0]["status"]=="Enabled",(30,"IA")in P and K["prefix"]=="app/backups/",(180,"Archive")in P,K["noncurrent_version_expiration"][0]["days"]==30,len(T)==2,"versioning"not in e or not e["versioning"]or e["versioning"][0]["status"]!="Enabled"]
+C=[E["id"]=="exports-expire-7d",E["expiration"][0]["days"]==7,m["versioning"][0]["status"]=="Enabled",M["noncurrent_version_expiration"][0]["days"]==30,not M["expiration"],k["versioning"][0]["status"]=="Enabled",(30,"IA")in P and K["prefix"]=="app/backups/",(180,"Archive")in P,not K["noncurrent_version_expiration"],len(T)==2,"versioning"not in e or not e["versioning"]or e["versioning"][0]["status"]!="Enabled"]
 S=[x["server_side_encryption_rule"][0]for _,x in B]
 C+=[all(x["sse_algorithm"]=="KMS"and x["kms_master_key_id"]for x in S),len(S)==3]
 C+=[all(x["acl"]=="private"for _,x in B)]

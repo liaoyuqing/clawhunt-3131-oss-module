@@ -97,6 +97,7 @@ resource "alicloud_oss_bucket" "exports" {
 }
 
 # backups：逻辑备份与日志归档，开版本控制；30 天转低频，180 天转归档。
+# 旧版本随对象一起转档；不做 noncurrent 过期，清理交给运维策略。
 # 转 Archive 后读取需先 Restore；恢复脚本与 docs/lifecycle-rules.md 已说明。
 resource "alicloud_oss_bucket" "backups" {
   bucket        = local.bucket_backups
@@ -125,10 +126,6 @@ resource "alicloud_oss_bucket" "backups" {
     transitions {
       days          = 180
       storage_class = "Archive"
-    }
-
-    noncurrent_version_expiration {
-      days = 30
     }
 
     abort_multipart_upload {

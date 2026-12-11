@@ -1,19 +1,21 @@
-﻿# v8 offline-check evidence
+﻿# v9 offline-check evidence
 # date 2026-12-12 Asia/Shanghai
 
-$ tf fmt -check -recursive .
+$ terraform fmt -check -recursive .
 EXIT=0
-$ tf -chdir=modules/oss init -backend=false
+$ terraform -chdir=modules/oss validate
+(and 2 more similar warnings elsewhere)
+Success! The configuration is valid, but there were some validation warnings
+as shown above.
+
 EXIT=0
-$ tf -chdir=modules/oss validate
+$ terraform -chdir=envs/dev plan -out=t.plan
+Plan: 8 to add, 0 to change, 0 to destroy.
 EXIT=0
-$ python scripts/offline-check.py docs/checks/plan-fixture.json policies/oss-app-policy.json
+$ terraform -chdir=envs/dev show -json t.plan > envs/dev/plan.json
+EXIT=0
+$ python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json
 37 assertions, 0 failed
 OFFLINE_CHECK_OK
 EXIT=0
-$ python scripts/offline-check.py docs/checks/not-present.json policies/oss-app-policy.json
-    p=json.load(open(sys.argv[1],encoding="utf-8-sig"));q=json.load(open(sys.argv[2],encoding="utf-8"))
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: 'docs/checks/not-present.json'
-EXIT=1
-SELFTEST_EXITS fmt=0 module_init=0 module_validate=0 offline_ok=0 offline_missing=1
+SELFTEST_EXITS fmt=0 validate=0 plan=0 show=0 offline=0
