@@ -1,0 +1,25 @@
+# AC4 版本恢复：用交付脚本 scripts/restore-version.py 在真实 OSS 上恢复上一版本
+# 区域: cn-chengdu  桶: clawhunt-3131-verify-20261212045612-media（取证后已删除）  对象: app/media/version-demo-20261212-045613.txt
+# 时间: 2026-12-12 04:56:13 +08
+
+$ python -c "put_object v1/v2"
+upload v1: etag=9876BE56835A0E7FDAD1F55EC89C9147 size=36
+upload v2: etag=3D5F4C3874D1F7D83FBA9B9EC59965F8 size=39
+
+$ 删除当前对象（版本控制下产生 delete marker）
+  当前 GET: HTTP 404 NoSuchKey（delete marker 生效）
+
+$ python scripts/restore-version.py --bucket clawhunt-3131-verify-20261212045612-media --key app/media/version-demo-20261212-045613.txt --version-id CAEQ0AMY4NSE_OrIm5MaIiBkYmRmODRjZjdlZDg0Y2I3OTIyZTQ3NjA0NTQ2MDdkZA--
+  target versionid=CAEQ0AMY4NSE_OrIm5MaIiBkYmRmODRjZjdlZDg0Y2I3OTIyZTQ3NjA0NTQ2MDdkZA--（命令行指定）
+  get_object versionid=CAEQ0AMY4NSE_OrIm5MaIiBkYmRmODRjZjdlZDg0Y2I3OTIyZTQ3NjA0NTQ2MDdkZA--: HTTP 200 size=36
+  restored sha256=b8063cfdb09e9e864e2c11d81154350d04ee3d5784d636261771e4767dd45d9e
+  put_object: HTTP 200 etag=9876BE56835A0E7FDAD1F55EC89C9147
+  current sha256=b8063cfdb09e9e864e2c11d81154350d04ee3d5784d636261771e4767dd45d9e
+  RESTORE_OK
+[EXIT=0]
+
+current sha256=b8063cfdb09e9e864e2c11d81154350d04ee3d5784d636261771e4767dd45d9e
+v1      sha256=b8063cfdb09e9e864e2c11d81154350d04ee3d5784d636261771e4767dd45d9e
+内容一致(cmp): YES
+
+# 结论: delete marker 后，交付脚本按 v1 的 versionId 取回并写回为当前版本，内容与 v1 一致。
