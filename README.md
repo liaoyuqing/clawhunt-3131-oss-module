@@ -124,6 +124,18 @@ ossutil cp ./report-restored.pdf oss://clawhunt-prod-media/app/media/report.pdf 
 | AC3 越权前缀与删备份被拒 | 脚本 AC3 段（AssumeRole 换 STS 后写入 `other/` 前缀、删除 backups 对象） | 两条日志都出现 `AccessDenied`，且授权前缀内的写入仍成功 |
 | AC4 恢复上一版本 | 脚本 AC4 段（列版本 → `--version-id` 取回 → 与第一版比对） | `PASS  AC4 按 versionId 恢复到第一版且内容一致` |
 
+## 本次云端实测（2026-12-12，cn-chengdu）
+
+由账号持有人提供测试 AK，在独立验证桶 `clawhunt-3131-verify-20261212041806-{media,exports,backups}` 上完成 AC1、AC3、AC4；
+AC2 用离线 plan 校验。验证桶（含全部历史版本）与临时 RAM 用户、策略在取证后已删除，仓库、日志与截图内不含 AK 或 Secret。
+
+| AC | 实测结果 | 证据 |
+| --- | --- | --- |
+| AC1 | 匿名 GET 返回 HTTP 403，Code=AccessDenied（bucket acl），管理员 HEAD 同一对象成功 | `docs/checks/ac1-anonymous-403.log` |
+| AC2 | plan 里 exports 桶 `expiration.days = 7`，断言 PASS，EXIT=0 | `docs/checks/ac2-plan-lifecycle.log` |
+| AC3 | 受限凭据写 `other/` 前缀 403、删 backups 种子对象 403，授权前缀写入 200 | `docs/checks/ac3-access-denied.log` |
+| AC4 | v1→v2→删除产生 delete marker→按 versionId 取回 v1，sha256 一致 | `docs/checks/ac4-version-restore.log`、`docs/checks/ac4-restore-window.png` |
+
 本地静态校验（无需 AK）用 `scripts/run-local-checks.ps1`：terraform 不在 PATH 时会自动回退到工作区的便携版，也可用 `-Terraform <路径>`、`-Python <路径>` 指定；脚本逐步把命令、原始输出与 EXIT 写进 `docs/checks/`。等价的单条命令：
 
 ```bash

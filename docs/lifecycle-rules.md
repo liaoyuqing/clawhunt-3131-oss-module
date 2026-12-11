@@ -6,13 +6,13 @@
 | 桶 | 用途 | 版本控制 | 规则 ID | 规则动作 | 取值 |
 | --- | --- | --- | --- | --- | --- |
 | media | 会员上传的图片与附件 | Enabled | `media-noncurrent-version-expire-30d` | `noncurrent_version_expiration` | 历史版本 30 天后清理 |
-| media |  |  |  | `abort_incomplete_multipart_upload` | 未完成分片 7 天后中止并清理 |
+| media |  |  |  | `abort_multipart_upload` | 未完成分片 7 天后中止并清理 |
 | exports | 导出文件 | 不开启 | `exports-expire-7d` | `expiration` | 当前版本 7 天后过期删除 |
-| exports |  |  |  | `abort_incomplete_multipart_upload` | 未完成分片 3 天后中止 |
+| exports |  |  |  | `abort_multipart_upload` | 未完成分片 3 天后中止 |
 | backups | 逻辑备份与日志归档 | Enabled | `backups-tier-and-expire` | `transitions`（第 1 条） | 30 天后转低频 IA |
 | backups |  |  |  | `transitions`（第 2 条） | 180 天后转归档 Archive |
 | backups |  |  |  | `noncurrent_version_expiration` | 历史版本 30 天后清理 |
-| backups |  |  |  | `abort_incomplete_multipart_upload` | 未完成分片 7 天后中止 |
+| backups |  |  |  | `abort_multipart_upload` | 未完成分片 7 天后中止 |
 
 ## 取值口径
 

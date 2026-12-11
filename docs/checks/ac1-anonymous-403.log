@@ -1,0 +1,21 @@
+# AC1 匿名访问验证桶内对象（不带签名/凭据/Referer）
+# 区域: cn-chengdu  桶: clawhunt-3131-verify-20261212041806-media（验证后已删除）
+# 管理员先写入 app/media/probe.txt（37 字节，ETag 7EAF94093BE2A6179172DC35FC540DB1）
+# 命令（curl，无认证头、无 Cookie）:
+curl -sS -o anon-body.xml -w "%{http_code}" https://clawhunt-3131-verify-20261212041806-media.oss-cn-chengdu.aliyuncs.com/app/media/probe.txt
+
+HTTP 状态: 403 Forbidden
+ANON_HTTP=403
+
+# 响应体（完整 XML）:
+<?xml version="1.0" encoding="UTF-8"?>
+<Error>
+  <Code>AccessDenied</Code>
+  <Message>You have no right to access this object because of bucket acl.</Message>
+  <RequestId>6B1C5AB829E31A3635078926</RequestId>
+  <HostId>clawhunt-3131-verify-20261212041806-media.oss-cn-chengdu.aliyuncs.com</HostId>
+  <EC>0003-00000001</EC>
+  <RecommendDoc>https://api.aliyun.com/troubleshoot?q=0003-00000001</RecommendDoc>
+</Error>
+
+# 结论: 匿名 GET 返回 403，Code=AccessDenied（bucket acl）；对象存在（管理员 HEAD 成功）。

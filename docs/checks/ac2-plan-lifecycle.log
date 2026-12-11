@@ -1,0 +1,22 @@
+# AC2 exports 桶生命周期 7 天过期：terraform plan 离线校验
+# 说明: 使用本地 provider 镜像，dummy 凭据，plan 不访问云端；exports 桶规则来自 modules/oss/main.tf 的 lifecycle_rule expirations.expiration.days=7
+
+$ Terraform v1.17.3 on windows_amd64 + provider registry.terraform.io/aliyun/alicloud v2.3.0
+
+$ terraform plan -input=false -no-color -out ac2.tfplan
+Plan: 11 to add, 0 to change, 0 to destroy.
+[EXIT=0]
+
+$ terraform show -json ac2.tfplan > plan-ac2.json
+[EXIT=0]
+
+$ python extract_ac2.py
+resource=backups    bucket=clawhunt-dev-backups     acl=None versioning=[{'status': 'Enabled'}] lifecycle_rules=1
+  rule=backups-tier-and-expire  prefix=             expiration_days=None noncurrent_days=30 abort_days=7
+resource=exports    bucket=clawhunt-dev-exports     acl=None versioning=[] lifecycle_rules=1
+  rule=exports-expire-7d        prefix=             expiration_days=7 noncurrent_days=None abort_days=3
+resource=media      bucket=clawhunt-dev-media       acl=None versioning=[{'status': 'Enabled'}] lifecycle_rules=1
+  rule=media-noncurrent-version-expire-30d prefix=             expiration_days=None noncurrent_days=30 abort_days=7
+AC2_ASSERT_EXPORTS_7D=PASS
+
+# 结论: plan 中 alicloud_oss_bucket.exports 的 lifecycle_rule[exports-expire-7d].expiration.days=7，断言 PASS（EXIT=0）。

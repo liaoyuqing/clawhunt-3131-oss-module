@@ -1,0 +1,12 @@
+# 验证桶属性（OSS V4 签名，region=cn-chengdu，创建于 2026-12-12 04:18 +08）
+media    acl=private block_public_access(readback)=True put=on
+media    versioning=Enabled
+exports  acl=private block_public_access(readback)=True put=on
+backups  acl=private block_public_access(readback)=True put=on
+backups  versioning=Enabled
+lifecycle exports: rule=exports-7d prefix=app/exports/ expiration=7 天
+lifecycle media: rule=media-noncurrent-30d prefix=app/media/ noncurrent=30 天
+lifecycle backups: rule=backups-transition 30 天 IA / 180 天 Archive / 历史版本 30 天
+readback media    rules=['media-noncurrent-30d']
+readback exports  rules=['exports-7d']
+readback backups  rules=['backups-transition']
