@@ -18,15 +18,15 @@ PASS  三个桶开启阻止公共访问
 PASS  三个桶都有独立 Referer 资源              
 PASS  media CORS 方法恰为 GET/PUT/HEAD    
 PASS  media CORS 来源无通配符               
-PASS  media 允许空 Referer               
+PASS  media 禁止空 Referer               
 PASS  media Referer 白名单与 CORS 来源一致    
 PASS  exports CORS 方法恰为 GET/PUT/HEAD  
 PASS  exports CORS 来源无通配符             
-PASS  exports 允许空 Referer             
+PASS  exports 禁止空 Referer             
 PASS  exports Referer 白名单与 CORS 来源一致  
 PASS  backups CORS 方法恰为 GET/PUT/HEAD  
 PASS  backups CORS 来源无通配符             
-PASS  backups 允许空 Referer             
+PASS  backups 禁止空 Referer             
 PASS  backups Referer 白名单与 CORS 来源一致  
 PASS  策略不含显式 Deny                     
 PASS  RAM 授权 media 前缀                 

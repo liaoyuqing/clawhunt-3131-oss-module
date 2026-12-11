@@ -1,4 +1,4 @@
-﻿# v10 offline-check evidence
+﻿# v11 offline-check evidence
 # date 2026-12-12 Asia/Shanghai
 
 $ terraform fmt -check -recursive .
@@ -15,11 +15,11 @@ EXIT=0
 $ terraform -chdir=envs/dev show -json t.plan > envs/dev/plan.json
 EXIT=0
 $ python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json
-37 assertions, 0 failed
+38 assertions, 0 failed
 OFFLINE_CHECK_OK
 EXIT=0
 $ python -X dev scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json
-37 assertions, 0 failed
+38 assertions, 0 failed
 OFFLINE_CHECK_OK
 EXIT=0
 SELFTEST_EXITS fmt=0 validate=0 plan=0 show=0 offline=0 dev=0

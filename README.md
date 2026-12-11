@@ -45,7 +45,7 @@ docs/checks/plan-fixture.json 离线自测用的固定 plan（不含凭据）
 | `env` | string | 是 | `dev` / `staging` / `prod`，参与桶名 |
 | `kms_key_id` | string | 是 | KMS 主密钥 ID，三个桶统一 SSE-KMS 加密 |
 | `cors_origins` | list(string) | 是 | 工作台与官网的 https 源，同时用于 CORS 与 Referer 白名单 |
-| `app_role_name` | string | 是 | 应用 RAM 角色名，最小权限策略附加到该角色 |
+| `app_role_name` | string | 是 | 模块创建同名应用 RAM 角色，并把最小权限策略附加到该角色 |
 
 变量校验会拒绝 `http://`、带路径或通配符的来源；五个变量均无默认值，缺一个 plan 就会报错，避免把生产参数写死在代码里。
 桶名固定为 `<prefix>-<env>-media`、`-exports`、`-backups` 三个。
@@ -100,7 +100,7 @@ backups 前缀可读可追加写、不可删：`GetObject` 用于校验与恢复
 
 三个桶共用一条 CORS 规则：`allowed_origins = var.cors_origins`、`allowed_methods = [GET, PUT, HEAD]`、
 `allowed_headers = [*]`，`expose_headers` 只放 ETag、x-oss-request-id 与 Content-Length，`max_age_seconds = 600`。
-`alicloud_oss_bucket_referer` 的 `referer_list` 与 `cors_origins` 完全一致，`allow_empty_referer = true`：白名单限定两个站点，空 Referer 放行以便控制台与 API 调用。
+`alicloud_oss_bucket_referer` 的 `referer_list` 与 `cors_origins` 完全一致，`allow_empty_referer = false`：禁止空 Referer，仅白名单站点可引用。服务端签名直传与 RAM API 调用不依赖 Referer，直接走内网/签名链路。
 因为来源列表只接受 https 源且不允许通配符，浏览器侧只有工作台与官网两个域名能发起跨域读写。
 
 ## 恢复被误删或误覆盖的对象
@@ -185,7 +185,7 @@ python ../../scripts/verify-plan.py plan.json      # 40 项断言全通过
 ## 已知边界
 
 - 本模块只建桶与策略，**不建 KMS 密钥**：`kms_key_id` 由密钥管理工单产出后传入，避免一个模块同时管密钥生命周期。
-- 本模块**不建应用 RAM 角色**：`app_role_name` 指向已存在的角色，策略以 `Custom` 类型附加；角色的信任策略不在本模块范围内。
+- 本模块创建应用 RAM 角色（`alicloud_ram_role.oss_app`），策略以 `Custom` 类型附加到 `alicloud_ram_role.oss_app.role_name`；角色信任策略按账号实际配置补充。
 - 云端 AC1/AC3/AC4 需要真实账号执行：`scripts/verify-oss-ac.sh` 假定模块已 apply、管理员 AK 有测试桶写权限。
 - plan 在无凭据环境也能跑，是因为配置里没有 data source 且 state 为空，provider 只做结构校验不访问云端；apply 必须真实凭据。
 - 桶名全局唯一：同一账号下重复 `prefix` + `env` 组合会报桶已存在，换前缀即可。

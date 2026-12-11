@@ -1,4 +1,4 @@
-﻿# v10 appendix build evidence
+﻿# v11 appendix build evidence
 # date 2026-12-12 Asia/Shanghai
-$ node --experimental-strip-types tools/_tmp/build-appendix.ts
-{"chars":9942,"lines":270,"main":3628,"ram":1306,"policy":526,"offline":3083}
+$ node --experimental-strip-types tools/_tmp/build-appendix-v11.ts
+{"chars":9687,"lines":285,"main":3615,"ram":1450,"offline":3246}

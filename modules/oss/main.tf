@@ -148,7 +148,7 @@ resource "alicloud_oss_bucket_public_access_block" "this" {
   block_public_access = true
 }
 
-# Referer 白名单：只允许 var.cors_origins 中的站点；空 Referer 放行，供控制台与 API 直连。
+# Referer 白名单：只允许 var.cors_origins 中的站点；禁止空 Referer。
 resource "alicloud_oss_bucket_referer" "this" {
   for_each = {
     media   = alicloud_oss_bucket.media.bucket
@@ -157,6 +157,6 @@ resource "alicloud_oss_bucket_referer" "this" {
   }
 
   bucket              = each.value
-  allow_empty_referer = true
+  allow_empty_referer = false
   referer_list        = var.cors_origins
 }

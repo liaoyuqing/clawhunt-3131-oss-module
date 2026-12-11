@@ -104,7 +104,7 @@ def main(path):
         check(f"{name} CORS 方法恰为 GET/PUT/HEAD", methods == ["GET", "HEAD", "PUT"], f"methods={methods}")
         check(f"{name} CORS 来源无通配符", bool(origins) and all("*" not in o for o in origins), f"origins={origins}")
         referer = next((r for r in referers if r.get("bucket") == bucket.get("bucket")), {})
-        check(f"{name} 允许空 Referer", referer.get("allow_empty_referer") is True)
+        check(f"{name} 禁止空 Referer", referer.get("allow_empty_referer") is False)
         check(f"{name} Referer 白名单与 CORS 来源一致", set(referer.get("referer_list") or []) == set(origins))
 
     # RAM 最小权限
@@ -147,7 +147,7 @@ def main(path):
     attachment = one(plan, "alicloud_ram_role_policy_attachment", "oss_app")
     roles = items(plan, "alicloud_ram_role")
     check("plan 含应用角色", len(roles) == 1, f"found={len(roles)}")
-    role_name = roles[0].get("name") if roles else None
+    role_name = (roles[0].get("role_name") or roles[0].get("name")) if roles else None
     check("策略挂到应用角色", attachment.get("role_name") == role_name,
           f"role={attachment.get('role_name')} expected={role_name}")
 

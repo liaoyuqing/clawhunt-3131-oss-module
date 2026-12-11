@@ -29,6 +29,12 @@ locals {
   }
 }
 
+resource "alicloud_ram_role" "oss_app" {
+  role_name   = var.app_role_name
+  description = "对象存储应用角色"
+  force       = true
+}
+
 resource "alicloud_ram_policy" "oss_app" {
   policy_name     = local.policy_name
   policy_document = jsonencode(local.oss_app_policy_document)
@@ -39,5 +45,5 @@ resource "alicloud_ram_policy" "oss_app" {
 resource "alicloud_ram_role_policy_attachment" "oss_app" {
   policy_name = alicloud_ram_policy.oss_app.policy_name
   policy_type = "Custom"
-  role_name   = var.app_role_name
+  role_name   = alicloud_ram_role.oss_app.role_name
 }

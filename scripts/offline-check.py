@@ -14,15 +14,18 @@ C+=[len(Z)==3,all(x["block_public_access"]is True for x in Z)]
 O=[x["cors_rule"][0]for _,x in B]
 C+=[all(set(x["allowed_methods"])=={"GET","PUT","HEAD"}for x in O),all(x["allowed_origins"]and all("*"not in y for y in x["allowed_origins"])for x in O)]
 F=[x["change"]["after"]for x in R if x["type"]=="alicloud_oss_bucket_referer"]
-C+=[len(F)==3 and all(x["allow_empty_referer"]is True and set(x["referer_list"])==set(V["cors_origins"]["value"])for x in F)]
+C+=[len(F)==3 and all(x["allow_empty_referer"]is False and set(x["referer_list"])==set(V["cors_origins"]["value"])for x in F)]
 C+=[all(x["bucket"]==f"{pre}-{env}-{n}"for n,x in B),all(x["force_destroy"]is False for _,x in B)]
 d=json.loads([x["change"]["after"]for x in R if x["type"]=="alicloud_ram_policy"][0]["policy_document"]);s=d["Statement"]
 C+=[all(x["Effect"]=="Allow"for x in s)]
 mb,eb,kb=m["bucket"],e["bucket"],k["bucket"];rs={r for x in s for r in x["Resource"]}
 C+=[all(f"acs:oss:*:*:{x['bucket']}/app/{n}/*"in rs for n,x in B),not any(r.endswith(mb)for r in rs)]
 ba=set(s[1]["Action"]);C+=[{"oss:PutObject","oss:GetObject"}<=ba and not any("Delete"in x for x in ba),"oss:ListMultipartUploadParts"in ba]
-ma=set(s[0]["Action"]);role=[x["change"]["after"]["name"]for x in R if x["type"]=="alicloud_ram_role"][0]
-C+=[{"oss:PutObject","oss:GetObject","oss:DeleteObject"}<=ma,[x["change"]["after"]for x in R if x["type"]=="alicloud_ram_role_policy_attachment"][0]["role_name"]==role]
+ma=set(s[0]["Action"]);rr=[x["change"]["after"]for x in R if x["type"]=="alicloud_ram_role"]
+if not rr:
+ print("FAIL alicloud_ram_role missing in plan");sys.exit(1)
+role=rr[0].get("role_name")or rr[0].get("name");attach=[x["change"]["after"]for x in R if x["type"]=="alicloud_ram_role_policy_attachment"]
+C+=[len(rr)==1,{"oss:PutObject","oss:GetObject","oss:DeleteObject"}<=ma,bool(role)and bool(attach)and attach[0]["role_name"]==role]
 pr={r for x in q["Statement"]for r in x["Resource"]}
 C+=[q["Version"]=="1",all(x["Effect"]=="Allow"for x in q["Statement"]),len(pr)==3]
 qb=[x for x in q["Statement"]if any("/app/backups/*"in r for r in x["Resource"])][0]
