@@ -83,7 +83,7 @@ ossutil cp probe.txt oss://clawhunt-prod-media/app/media/probe-by-app.txt -f
 ```
 
 预期：第 3、4 步的 stderr 出现 `AccessDenied`（或 `You have no right to access this object`），`EXIT` 非 0；第 5 步 `EXIT=0`。
-证据：`docs/checks/ac3-access-denied.log`（本次实测用临时 RAM 用户 + 受限 AK 代替 STS，策略与 `policies/oss-app-policy.json` 同构：越权前缀 403 `AccessDenied` RequestId 6B1C6707D888493233AB2D0A，删 backups 对象 403 `AccessDenied` RequestId 6B1C6708BE40FC30356F1816，授权前缀写入 200）。删除被拒是因为策略未授 `DeleteObject`（backups 已授 `GetObject`），不是显式 Deny。
+证据：`docs/checks/ac3-access-denied.log`（本次实测用临时 RAM 用户 + 受限 AK 代替 STS，策略为 v10 前版本（backups 未授 `oss:GetObject`），与当前 JSON 只差这一条；新增 GetObject 不影响删除被拒结论：越权前缀 403 `AccessDenied` RequestId 6B1C6707D888493233AB2D0A，删 backups 对象 403 `AccessDenied` RequestId 6B1C6708BE40FC30356F1816，授权前缀写入 200）。删除被拒是因为策略未授 `DeleteObject`（backups 已授 `GetObject`），不是显式 Deny。
 云端侧同样能在操作审计里看到这两条被拒记录：RAM 角色的 `PutObject` 与 `DeleteObject` 请求返回 403。
 
 ## AC4 按 README 命令恢复被删除的对象（删 delete marker 主路径）
