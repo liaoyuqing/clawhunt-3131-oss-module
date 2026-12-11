@@ -10,14 +10,14 @@
 | `03-validate.log` | `terraform validate -no-color` | 0 |
 | `04-plan.log` | `terraform plan -input=false -no-color -out tfplan.bin` | 0 |
 | `05-plan-json.log` | `terraform show -json tfplan.bin` | 0 |
-| `06-plan-assert.log` | `python scripts/verify-plan.py plan.json` | 0 |
+| `06-plan-assert.log` | `python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json` | 0 |
 | `07-bash-syntax.log` | `bash -n scripts/verify-oss-ac.sh` | 0 |
 | `08-policy-json.log` | `python -m json.tool policies/oss-app-policy.json` | 0 |
 | `09-scripts-smoke.log` | 两个验收脚本 `--help` 与失败路径（extract 读 plan、restore 无凭据） | 0/0/0/1 |
 | `10-offline-selftest.log` | `bash scripts/run-local-checks.sh`（固定 fixture、40 项断言、两条失败路径） | 0（`SELFTEST_OK`） |
 | `11-module-standalone.log` | `terraform fmt -check`、`modules/oss` 独立 `init -backend=false` + `validate` | 0/0/0 |
 | `12-offline-check.log` | `scripts/offline-check.py` 对真实 plan 的 38 项断言（含 -X dev）、fmt、模块 validate、plan 12 to add | 0（六条） |
-| `ac2-plan-lifecycle.log` | `terraform plan` → `show -json` → `extract-ac2.py` | 0 |
+| `ac2-plan-lifecycle.log` | `terraform plan` → `show -json` → `offline-check.py` | 0 |
 | `13-build-appendix.log` | `node --experimental-strip-types tools/_tmp/build-appendix.ts`（附录逐字取自仓库文件） | 0 |
 | `provider-schema-oss.json` | `terraform providers schema -json` 里与本模块相关的资源片段 | 0 |
 

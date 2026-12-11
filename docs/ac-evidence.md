@@ -53,8 +53,7 @@ export TF_VAR_prefix=clawhunt TF_VAR_env=dev TF_VAR_kms_key_id=key-localcheck000
 export TF_VAR_cors_origins='["https://workbench.example.com"]' TF_VAR_app_role_name=clawhunt-app-dev
 terraform plan -out tfplan.bin                      # 无需真实凭据，配置里没有 data source
 terraform show -json tfplan.bin > plan.json
-python3 ../../scripts/extract-ac2.py plan.json      # AC2 专项，PASS/EXIT=0
-python3 ../../scripts/verify-plan.py plan.json      # EXIT=0 表示 40 项断言全过
+python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json  # 42 项，EXIT=0
 grep -A3 'exports-expire-7d' <(terraform show tfplan.bin)   # 人读：能看到 days = 7
 ```
 
@@ -96,19 +95,17 @@ ossutil rm oss://clawhunt-prod-media/app/media/restore-demo.txt -f
 
 # 2. 主路径：删掉最新 delete marker，对象立即回到删除前的 v2
 export OSS_ACCESS_KEY_ID=... OSS_ACCESS_KEY_SECRET=... OSS_REGION=cn-chengdu
-python scripts/restore-version.py --bucket clawhunt-prod-media \
-  --key app/media/restore-demo.txt --drop-delete-marker
+ossutil rm oss://clawhunt-prod-media/app/media/restore-demo.txt --version-id <最新 delete marker 的 versionId>
 
 # 3. 次路径：覆盖或误写时，把指定历史版本写回为新的当前版本
-python scripts/restore-version.py --bucket clawhunt-prod-media \
-  --key app/media/restore-demo.txt --version-id <要回到的那一版 versionId>
+ossutil cp oss://clawhunt-prod-media/app/media/restore-demo.txt?versionId=<历史 versionId> ./restored.txt  # 再 cp 回写
 ```
 
 预期：主路径输出 `delete_object(versionId=...): HTTP 204` 与 `DROP_MARKER_OK`，EXIT=0，GET 恢复 200 且内容等于删除前的版本；
 次路径输出 `RESTORE_OK`，EXIT=0，历史版本列表里多一个写回产生的新版本（`--version-id` 必填）。
 证据：`docs/checks/ac4-drop-marker.log`（本次实测：v1/v2 后 delete marker 使 GET 404 NoSuchKey，删除 marker 返回 HTTP 204，恢复后 sha256 42f2b571… 与 v2 完全一致，`DROP_MARKER_OK`，EXIT=0）；
 `docs/checks/ac4-restore-script.log` 是写回路径的历史证据，`ac4-version-restore.log` 与 `ac4-restore-window.png` 为同一 oss2 调用序列的固定参数版本。
-脚本化验收：`bash scripts/verify-oss-ac.sh` 的 AC4 段（需 ossutil）保留写回路径作对照；主路径以 `restore-version.py --drop-delete-marker` 为准。
+脚本化验收：`bash scripts/verify-oss-ac.sh` 的 AC4 段（需 ossutil）保留写回路径作对照；主路径以控制台/ossutil 删除 delete marker 为准；`offline-check.py` 只校验版本控制前置。
 
 ## 截图与文本证据
 

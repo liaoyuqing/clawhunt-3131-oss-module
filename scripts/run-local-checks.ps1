@@ -1,4 +1,4 @@
-﻿# 本地静态校验：不需要阿里云 AK。
+# 本地静态校验：不需要阿里云 AK。
 # 依次跑 fmt 检查、init（仅下载 provider）、validate、plan 展开与 plan 断言，
 # 每一步的真实命令、输出与退出码写进 docs/checks/ 下的日志，不手抄。
 param(
@@ -70,8 +70,8 @@ try {
     & $Terraform show -json tfplan.bin | Set-Content -Path (Join-Path $envDev 'plan.json') -Encoding utf8
     "plan.json written"
   }
-  Invoke-Logged "06-plan-assert.log" "python scripts/verify-plan.py plan.json" {
-    & $Python (Join-Path $app 'scripts\verify-plan.py') (Join-Path $envDev 'plan.json')
+  Invoke-Logged "06-plan-assert.log" "python scripts/offline-check.py plan.json policies/oss-app-policy.json" {
+    & $Python (Join-Path $app 'scripts\offline-check.py') (Join-Path $envDev 'plan.json') (Join-Path $app 'policies\oss-app-policy.json')
   }
 }
 finally {

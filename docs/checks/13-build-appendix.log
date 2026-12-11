@@ -1,4 +1,8 @@
-﻿# v11 appendix build evidence
-# date 2026-12-12 Asia/Shanghai
-$ node --experimental-strip-types tools/_tmp/build-appendix-v11.ts
-{"chars":9687,"lines":285,"main":3615,"ram":1450,"offline":3246}
+# v12 正文拼装（真实文件拼接，非手抄）
+BODY=E:/AI接单/Clawhunt-2/delivery/solutions/Kestrel/3131-v12.md
+CHARS=9856
+LINES=267
+MAIN_TF=3191 (去注释/空行)
+RAM_TF=1594 (去注释/空行)
+POLICY_JSON=526
+OFFLINE_CHECK_PY=2024

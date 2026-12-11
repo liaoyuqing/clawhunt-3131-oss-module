@@ -29,11 +29,21 @@ locals {
   }
 }
 
+# 由 ECS/ACK 运行环境扮演；如需 RAM 用户扮演再追加 STS 授权。
 resource "alicloud_ram_role" "oss_app" {
-  role_name   = var.app_role_name
+  role_name = var.app_role_name
+  document = jsonencode({
+    Version = "1"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { Service = ["ecs.aliyuncs.com"] }
+    }]
+  })
   description = "对象存储应用角色"
   force       = true
 }
+
 
 resource "alicloud_ram_policy" "oss_app" {
   policy_name     = local.policy_name

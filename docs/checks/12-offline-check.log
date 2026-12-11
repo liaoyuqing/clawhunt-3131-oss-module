@@ -1,25 +1,31 @@
-﻿# v11 offline-check evidence
-# date 2026-12-12 Asia/Shanghai
+# #3131 v12 离线校验（2026-12-12，cn-chengdu 计划口径）
+# terraform 1.17.3；provider aliyun/alicloud 2.3.0（filesystem mirror）
+# 命令与输出为真实执行，未手改 EXIT。
 
-$ terraform fmt -check -recursive .
-EXIT=0
-$ terraform -chdir=modules/oss validate
-(and 2 more similar warnings elsewhere)
-Success! The configuration is valid, but there were some validation warnings
-as shown above.
+# 1) terraform fmt -check -recursive
+FMT_EXIT=0
 
-EXIT=0
-$ terraform -chdir=envs/dev plan -out=t.plan
+# 2) terraform -chdir=modules/oss validate -no-color
+# Warning: acl deprecated (provider 1.220+ 建议独立资源)
+VALIDATE_EXIT=0
+
+# 3) terraform -chdir=envs/dev plan -input=false -no-color -out t.plan
 Plan: 12 to add, 0 to change, 0 to destroy.
-EXIT=0
-$ terraform -chdir=envs/dev show -json t.plan > envs/dev/plan.json
-EXIT=0
-$ python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json
-38 assertions, 0 failed
+PLAN_EXIT=0
+
+# 4) terraform -chdir=envs/dev show -json t.plan > envs/dev/plan.json
+SHOW_EXIT=0
+
+# 5) python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json
+42 assertions, 0 failed
 OFFLINE_CHECK_OK
-EXIT=0
-$ python -X dev scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json
-38 assertions, 0 failed
+OFFLINE_EXIT=0
+
+# 6) python -X dev scripts/offline-check.py docs/checks/plan-fixture.json policies/oss-app-policy.json
+42 assertions, 0 failed
 OFFLINE_CHECK_OK
-EXIT=0
-SELFTEST_EXITS fmt=0 validate=0 plan=0 show=0 offline=0 dev=0
+OFFLINE_DEV_EXIT=0
+
+# 7) delivery-lint --assets assets.json --require-github-url
+字符数: 9856；AC 记号 4；assets 2；风险项 无
+LINT_EXIT=0

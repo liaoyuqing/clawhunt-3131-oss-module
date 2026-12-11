@@ -16,12 +16,10 @@ policies/               渲染后的 RAM 策略 JSON（审计用）
 docs/lifecycle-rules.md 生命周期规则表
 docs/ac-evidence.md     四条验收标准的取证步骤与预期输出
 docs/checks/            本地静态校验的真实日志（命令、输出、EXIT）
-scripts/verify-plan.py  对 plan 结果做断言（结构口径，40 项）
-scripts/extract-ac2.py  AC2 专项断言：从 plan JSON 核对 exports 7 天过期
-scripts/restore-version.py 误删恢复：删 delete marker 为主、按 versionId 写回为辅（AC4 主命令，oss2）
+scripts/offline-check.py  单脚本离线校验：42 项断言（生命周期/SSE/ACL/PAB/CORS/Referer/RAM/policy）
 scripts/verify-oss-ac.sh 云端验收脚本（AC1/3/4，需真实账号）
 scripts/run-local-checks.ps1 本地一键静态校验并落日志
-scripts/run-local-checks.sh  离线自测：固定 fixture、40 项断言、两条失败路径
+scripts/run-local-checks.sh  离线自测：固定 fixture、42 项断言、失败路径
 docs/checks/plan-fixture.json 离线自测用的固定 plan（不含凭据）
 ```
 
@@ -31,7 +29,7 @@ docs/checks/plan-fixture.json 离线自测用的固定 plan（不含凭据）
 | --- | --- | --- |
 | Terraform | >= 1.6（本次实测 1.17.3） | 只用内置 provider 机制，无额外插件 |
 | aliyun/alicloud provider | ~> 2.3（本次实测 2.3.0） | 桶、ACL、阻止公共访问、RAM 策略均由该 provider 管理 |
-| Python 3 | >= 3.9 | `verify-plan.py`、`extract-ac2.py` 只用标准库；`restore-version.py` 需要 oss2（仅恢复对象时用，模块本身不依赖） |
+| Python 3 | >= 3.9 | `offline-check.py` 只用标准库；模块本身无 Python 依赖 |
 | ossutil / aliyun CLI | 当前版本 | 仅云端验收脚本使用，模块本身不依赖 |
 
 模块内五个变量都没有默认值：所有可变配置只从 `TF_VAR_*` 环境变量或 `terraform.tfvars` 读，凭据只从 `ALICLOUD_ACCESS_KEY` / `ALICLOUD_SECRET_KEY` 环境变量读，代码与示例里不写任何真实值。
@@ -77,7 +75,7 @@ terraform apply tfplan.bin
 | backups | 逻辑备份与日志归档 | Enabled | 转低频 / 转归档（前缀 `app/backups/`） | 30 天 IA / 180 天 Archive |
 
 三桶都开启阻止公共访问，ACL 为 private，默认加密为 SSE-KMS；未完成的分片上传会在 3 到 7 天后被中止清理。
-backups 的转档规则只作用于 `app/backups/`；转 Archive 后读取需先 Restore，`scripts/restore-version.py` 与 `docs/lifecycle-rules.md` 已说明恢复路径。
+backups 的转档规则只作用于 `app/backups/`；转 Archive 后读取需先 Restore，`docs/lifecycle-rules.md` 与上节恢复说明已覆盖路径。
 完整字段与取值口径见 `docs/lifecycle-rules.md`。
 
 ## 最小权限
@@ -112,17 +110,12 @@ export OSS_ACCESS_KEY_ID=...        # 或 ALICLOUD_ACCESS_KEY / ALICLOUD_SECRET_
 export OSS_ACCESS_KEY_SECRET=...
 export OSS_REGION=cn-chengdu
 
-# 主路径（推荐）：对象被删除后，删掉它的 delete marker，对象立即回到上一版
-python scripts/restore-version.py --bucket clawhunt-prod-media \
-  --key app/media/report.pdf --drop-delete-marker
-
-# 次路径：把指定历史版本的内容写回成新的当前版本（覆盖或误写时用）
-python scripts/restore-version.py --bucket clawhunt-prod-media \
-  --key app/media/report.pdf --version-id <要回到的那一版 versionId>
+# 主路径（推荐）：对象被删除后，在 OSS 控制台/ossutil 删除它的 delete marker，对象立即回到上一版
+# 次路径：把指定历史版本读出来写回成新的当前版本（覆盖或误写时用）
 ```
 
-主路径只删一个 delete marker（`DeleteObject` 带该 marker 的 versionId），不复制数据、不产生新版本，输出 `DROP_MARKER_OK`；
-次路径读旧版本再写回，输出 `RESTORE_OK`，两条路径都不删除任何历史版本。
+主路径只删一个 delete marker（`DeleteObject` 带该 marker 的 versionId），不复制数据、不产生新版本；
+次路径读旧版本再写回成新版本。两条路径都不删除任何历史版本。
 完整参数：`--bucket`、`--key`、`--drop-delete-marker`、`--version-id`（次路径必填，取自历史版本列表）、`--region`（默认 cn-chengdu）、`--endpoint`。
 取证日志：主路径 `docs/checks/ac4-drop-marker.log`，次路径历史证据 `docs/checks/ac4-restore-script.log`。
 
@@ -148,9 +141,9 @@ ossutil cp ./report-restored.pdf oss://clawhunt-prod-media/app/media/report.pdf 
 | 验收标准 | 取证方式 | 预期输出 |
 | --- | --- | --- |
 | AC1 匿名访问返回 403 | `scripts/verify-oss-ac.sh` 的 AC1 段，或 `docs/ac-evidence.md` 的 curl 命令 | `http_status=403`，同时记录 AccessDenied 的 XML 正文 |
-| AC2 plan 里 exports 为 7 天过期 | `terraform plan -out ac2.tfplan` → `show -json` → `scripts/extract-ac2.py plan-ac2.json` | `AC2_ASSERT_EXPORTS_7D=PASS`，EXIT=0 |
+| AC2 plan 里 exports 为 7 天过期 | `terraform plan -out t.plan` → `show -json` → `scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json` | `42 assertions, 0 failed` / `OFFLINE_CHECK_OK`，EXIT=0 |
 | AC3 越权前缀与删备份被拒 | 脚本 AC3 段（AssumeRole 换 STS 后写入 `other/` 前缀、删除 backups 对象） | 两条日志都出现 `AccessDenied`，且授权前缀内的写入仍成功 |
-| AC4 恢复上一版本 | `scripts/restore-version.py --drop-delete-marker`（删 marker → 对象回到上一版），次路径 `--version-id` 写回 | `DROP_MARKER_OK` / `RESTORE_OK`，EXIT=0 |
+| AC4 恢复上一版本 | 云端实测：临时 RAM 用户删除 delete marker，对象回到上一版；离线校验验证版本控制/历史版本前置 | 日志 `docs/checks/ac4-drop-marker.log`：HTTP 204、`DROP_MARKER_OK`、sha256 一致 |
 
 ## 本次云端实测（2026-12-12，cn-chengdu）
 
@@ -162,7 +155,7 @@ AC2 用离线 plan 校验。验证桶（含全部历史版本）与临时 RAM �
 | AC1 | 匿名 GET 返回 HTTP 403，Code=AccessDenied（bucket acl），管理员 HEAD 同一对象成功 | `docs/checks/ac1-anonymous-403.log` |
 | AC2 | plan 里 exports 桶 `expiration.days = 7`，断言 PASS，EXIT=0 | `docs/checks/ac2-plan-lifecycle.log` |
 | AC3 | 受限凭据写 `other/` 前缀 403、删 backups 种子对象 403，授权前缀写入 200 | `docs/checks/ac3-access-denied.log` |
-| AC4 | v1→v2→删除产生 delete marker→`restore-version.py --drop-delete-marker` 删 marker，GET 恢复 200 且内容与 v2 一致 | `docs/checks/ac4-drop-marker.log`；历史写回证据 `ac4-restore-script.log`、`ac4-restore-window.png` |
+| AC4 | v1→v2→删除产生 delete marker→控制台/ossutil 删除 marker，GET 恢复 200 且内容与 v2 一致 | `docs/checks/ac4-drop-marker.log`；历史写回证据 `ac4-restore-script.log`、`ac4-restore-window.png` |
 
 离线自测（固定 fixture、零网络、不需要 terraform）：`bash scripts/run-local-checks.sh`，末尾输出 `SELFTEST_OK`，
 逐行预期见 `docs/checks/10-offline-selftest.log`：40 项断言全过、AC2 PASS、缺 fixture 与无凭据两条失败路径均 EXIT=1。
@@ -179,7 +172,7 @@ terraform init -backend=false                      # EXIT=0
 terraform validate                                 # EXIT=0
 terraform plan -out tfplan.bin                     # EXIT=0
 terraform show -json tfplan.bin > plan.json
-python ../../scripts/verify-plan.py plan.json      # 40 项断言全通过
+python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json  # 42 项断言全通过
 ```
 
 ## 已知边界

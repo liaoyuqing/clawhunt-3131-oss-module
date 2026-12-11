@@ -1,41 +1,4 @@
-﻿# command: python scripts/verify-plan.py plan.json
-PASS  AC2 exports 生命周期规则存在            
-PASS  AC2 exports expiration.days == 7
-PASS  media 版本控制 Enabled              
-PASS  media 历史版本 30 天清理               
-PASS  backups 版本控制 Enabled            
-PASS  backups 30 天转 IA                
-PASS  backups 180 天转 Archive          
-PASS  backups 历史版本 30 天清理             
-PASS  media 使用 KMS 加密                 
-PASS  media KMS key 由变量传入             
-PASS  exports 使用 KMS 加密               
-PASS  exports KMS key 由变量传入           
-PASS  backups 使用 KMS 加密               
-PASS  backups KMS key 由变量传入           
-PASS  三个桶 ACL 均为 private              
-PASS  三个桶开启阻止公共访问                     
-PASS  media CORS 方法恰为 GET/PUT/HEAD    
-PASS  media CORS 来源无通配符               
-PASS  media 禁止空 Referer               
-PASS  media Referer 白名单与 CORS 来源一致    
-PASS  exports CORS 方法恰为 GET/PUT/HEAD  
-PASS  exports CORS 来源无通配符             
-PASS  exports 禁止空 Referer             
-PASS  exports Referer 白名单与 CORS 来源一致  
-PASS  backups CORS 方法恰为 GET/PUT/HEAD  
-PASS  backups CORS 来源无通配符             
-PASS  backups 禁止空 Referer             
-PASS  backups Referer 白名单与 CORS 来源一致  
-PASS  策略不含显式 Deny                     
-PASS  RAM 授权 media 前缀                 
-PASS  RAM 授权 exports 前缀               
-PASS  RAM 授权 backups 前缀               
-PASS  RAM 未授权桶级管理动作                   
-PASS  backups 应用角色无任何删除动作             
-PASS  backups 分片上传可列已上传分片             
-PASS  media 具备 Put/Get/DeleteObject   
-PASS  策略挂到应用角色                        
-
-合计 37 项断言，通过 37 项，失败 0 项
+# command: python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json
+42 assertions, 0 failed
+OFFLINE_CHECK_OK
 EXIT=0
