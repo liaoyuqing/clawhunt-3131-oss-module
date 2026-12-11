@@ -51,10 +51,6 @@ resource "alicloud_oss_bucket" "media" {
     max_age_seconds = local.max_age_seconds
   }
 
-  referer_config {
-    allow_empty = false
-    referers    = var.cors_origins
-  }
 }
 
 # exports：导出文件，7 天后自动删除；不保留历史版本。
@@ -90,10 +86,6 @@ resource "alicloud_oss_bucket" "exports" {
     max_age_seconds = local.max_age_seconds
   }
 
-  referer_config {
-    allow_empty = false
-    referers    = var.cors_origins
-  }
 }
 
 # backups：逻辑备份与日志归档，开版本控制；30 天转低频，180 天转归档。
@@ -141,10 +133,6 @@ resource "alicloud_oss_bucket" "backups" {
     max_age_seconds = local.max_age_seconds
   }
 
-  referer_config {
-    allow_empty = false
-    referers    = var.cors_origins
-  }
 }
 
 # 阻止公共访问：三个桶都开启，公共 ACL 与公共策略一律拦截。
@@ -158,4 +146,17 @@ resource "alicloud_oss_bucket_public_access_block" "this" {
 
   bucket              = each.value
   block_public_access = true
+}
+
+# Referer 白名单：只允许 var.cors_origins 中的站点；空 Referer 放行，供控制台与 API 直连。
+resource "alicloud_oss_bucket_referer" "this" {
+  for_each = {
+    media   = alicloud_oss_bucket.media.bucket
+    exports = alicloud_oss_bucket.exports.bucket
+    backups = alicloud_oss_bucket.backups.bucket
+  }
+
+  bucket              = each.value
+  allow_empty_referer = true
+  referer_list        = var.cors_origins
 }

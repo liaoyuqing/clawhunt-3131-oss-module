@@ -78,8 +78,7 @@ def main(path):
     pairs = {(t.get("days"), t.get("storage_class")) for t in (b_rule.get("transitions") or [])}
     check("backups 30 天转 IA", (30, "IA") in pairs, f"pairs={sorted(pairs)}")
     check("backups 180 天转 Archive", (180, "Archive") in pairs, f"pairs={sorted(pairs)}")
-    check("backups 历史版本 30 天清理",
-          blk(b_rule, "noncurrent_version_expiration").get("days") == 30)
+    check("backups 不设历史版本过期", not b_rule.get("noncurrent_version_expiration"))
 
     # 私有与加密
     for name, bucket in buckets:
@@ -96,15 +95,17 @@ def main(path):
           f"found={len(pabs)}")
 
     # 跨域与防盗链
+    referers = items(plan, "alicloud_oss_bucket_referer")
+    check("三个桶都有独立 Referer 资源", len(referers) == 3, f"found={len(referers)}")
+    origins = blk(media, "cors_rule").get("allowed_origins") or []
     for name, bucket in buckets:
         cors = blk(bucket, "cors_rule")
         methods = sorted(cors.get("allowed_methods") or [])
         check(f"{name} CORS 方法恰为 GET/PUT/HEAD", methods == ["GET", "HEAD", "PUT"], f"methods={methods}")
-        origins = cors.get("allowed_origins") or []
         check(f"{name} CORS 来源无通配符", bool(origins) and all("*" not in o for o in origins), f"origins={origins}")
-        referer = blk(bucket, "referer_config")
-        check(f"{name} 禁止空 Referer", referer.get("allow_empty") is False)
-        check(f"{name} Referer 白名单与 CORS 来源一致", referer.get("referers") == origins)
+        referer = next((r for r in referers if r.get("bucket") == bucket.get("bucket")), {})
+        check(f"{name} 允许空 Referer", referer.get("allow_empty_referer") is True)
+        check(f"{name} Referer 白名单与 CORS 来源一致", set(referer.get("referer_list") or []) == set(origins))
 
     # RAM 最小权限
     policy = one(plan, "alicloud_ram_policy", "oss_app")
@@ -131,6 +132,7 @@ def main(path):
             backup_actions |= set(statement.get("Action") or [])
     check("backups 应用角色无任何删除动作", not any("Delete" in a for a in backup_actions),
           f"actions={sorted(backup_actions)}")
+    check("backups 应用角色可读取", "oss:GetObject" in backup_actions, f"actions={sorted(backup_actions)}")
     check("backups 分片上传可列已上传分片",
           "oss:ListMultipartUploadParts" in backup_actions, f"actions={sorted(backup_actions)}")
 
@@ -143,8 +145,11 @@ def main(path):
           f"actions={sorted(media_actions)}")
 
     attachment = one(plan, "alicloud_ram_role_policy_attachment", "oss_app")
-    check("策略挂到应用角色", attachment.get("role_name") == "clawhunt-app-dev",
-          f"role={attachment.get('role_name')}")
+    roles = items(plan, "alicloud_ram_role")
+    check("plan 含应用角色", len(roles) == 1, f"found={len(roles)}")
+    role_name = roles[0].get("name") if roles else None
+    check("策略挂到应用角色", attachment.get("role_name") == role_name,
+          f"role={attachment.get('role_name')} expected={role_name}")
 
     width = max(len(label) for label, _, _ in results)
     failed = 0

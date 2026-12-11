@@ -15,6 +15,21 @@ provider "alicloud" {
   region = var.region
 }
 
+# 示例：应用角色由本环境创建，模块只把最小权限策略附加到该角色。
+resource "alicloud_ram_role" "app" {
+  name        = var.app_role_name
+  description = "应用角色（示例，信任策略按实际账号替换）"
+  document = jsonencode({
+    Version = "1"
+    Statement = [{
+      Action    = "sts:AssumeRole"
+      Effect    = "Allow"
+      Principal = { RAM = ["acs:ram::1234567890123456:root"] }
+    }]
+  })
+  force = true
+}
+
 module "oss" {
   source = "../../modules/oss"
 

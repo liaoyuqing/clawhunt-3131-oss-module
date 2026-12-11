@@ -8,7 +8,7 @@ export PYTHONIOENCODING=utf-8
 FIXTURE="docs/checks/plan-fixture.json"
 fail=0
 
-echo "== 1) verify-plan.py 37 项断言（fixture）"
+echo "== 1) verify-plan.py 40 项断言（fixture）"
 "$PY" scripts/verify-plan.py "$FIXTURE"
 rc=$?; echo "VERIFY_EXIT=$rc"; [ "$rc" -eq 0 ] || fail=1
 

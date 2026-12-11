@@ -7,7 +7,7 @@
 
 ```text
 modules/oss/            可复用模块（桶、生命周期、CORS、Referer、加密、RAM 策略）
-  main.tf               三个桶（内联 acl=private、生命周期/CORS/Referer/加密）与阻止公共访问
+  main.tf               三个桶（内联 acl=private、生命周期/CORS/加密）、Referer 与阻止公共访问资源
   ram.tf                最小权限策略与角色绑定
   variables.tf          五个入参
   outputs.tf            桶名、对象前缀、策略名与策略正文
@@ -16,12 +16,12 @@ policies/               渲染后的 RAM 策略 JSON（审计用）
 docs/lifecycle-rules.md 生命周期规则表
 docs/ac-evidence.md     四条验收标准的取证步骤与预期输出
 docs/checks/            本地静态校验的真实日志（命令、输出、EXIT）
-scripts/verify-plan.py  对 plan 结果做断言（结构口径，37 项）
+scripts/verify-plan.py  对 plan 结果做断言（结构口径，40 项）
 scripts/extract-ac2.py  AC2 专项断言：从 plan JSON 核对 exports 7 天过期
 scripts/restore-version.py 误删恢复：删 delete marker 为主、按 versionId 写回为辅（AC4 主命令，oss2）
 scripts/verify-oss-ac.sh 云端验收脚本（AC1/3/4，需真实账号）
 scripts/run-local-checks.ps1 本地一键静态校验并落日志
-scripts/run-local-checks.sh  离线自测：固定 fixture、37 项断言、两条失败路径
+scripts/run-local-checks.sh  离线自测：固定 fixture、40 项断言、两条失败路径
 docs/checks/plan-fixture.json 离线自测用的固定 plan（不含凭据）
 ```
 
@@ -88,11 +88,11 @@ backups 的转档规则只作用于 `app/backups/`；转 Archive 后读取需先
 | --- | --- | --- |
 | `clawhunt-<env>-media/app/media/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
 | `clawhunt-<env>-exports/app/exports/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
-| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject`、`InitiateMultipartUpload`、`UploadPart`、`CompleteMultipartUpload`、`ListMultipartUploadParts` | —（策略不含任何删除动作） |
+| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject`、`oss:GetObject`、`InitiateMultipartUpload`、`UploadPart`、`CompleteMultipartUpload`、`ListMultipartUploadParts` | —（策略不含任何删除动作） |
 
 `backups` 策略是纯 Allow：没有 `DeleteObject`、`DeleteMultipleObjects`、`AbortMultipartUpload`，也没有显式 Deny。
 删除保护由版本控制 + 180 天转 Archive 提供：即使应用误删，对象只多一个 delete marker，旧版本仍在；
-应用侧不需要 `GetObject`，读取与恢复由运维角色另行授权。
+backups 前缀可读可追加写、不可删：`GetObject` 用于校验与恢复读取，删除动作一个都没授。
 没有授予任何桶级管理动作（列桶、改 ACL、改策略、配置生命周期），这些只能由管理员在控制台或本模块里做。
 渲染后的策略 JSON 见 `policies/oss-app-policy.json`，`terraform output oss_policy_document` 也能拿到同一份内容。
 
@@ -100,7 +100,7 @@ backups 的转档规则只作用于 `app/backups/`；转 Archive 后读取需先
 
 三个桶共用一条 CORS 规则：`allowed_origins = var.cors_origins`、`allowed_methods = [GET, PUT, HEAD]`、
 `allowed_headers = [*]`，`expose_headers` 只放 ETag、x-oss-request-id 与 Content-Length，`max_age_seconds = 600`。
-`referer_config` 的 `referers` 与 `cors_origins` 完全一致，`allow_empty = false` 表示无 Referer 的请求一律拒绝。
+`alicloud_oss_bucket_referer` 的 `referer_list` 与 `cors_origins` 完全一致，`allow_empty_referer = true`：白名单限定两个站点，空 Referer 放行以便控制台与 API 调用。
 因为来源列表只接受 https 源且不允许通配符，浏览器侧只有工作台与官网两个域名能发起跨域读写。
 
 ## 恢复被误删或误覆盖的对象
@@ -165,7 +165,7 @@ AC2 用离线 plan 校验。验证桶（含全部历史版本）与临时 RAM �
 | AC4 | v1→v2→删除产生 delete marker→`restore-version.py --drop-delete-marker` 删 marker，GET 恢复 200 且内容与 v2 一致 | `docs/checks/ac4-drop-marker.log`；历史写回证据 `ac4-restore-script.log`、`ac4-restore-window.png` |
 
 离线自测（固定 fixture、零网络、不需要 terraform）：`bash scripts/run-local-checks.sh`，末尾输出 `SELFTEST_OK`，
-逐行预期见 `docs/checks/10-offline-selftest.log`：37 项断言全过、AC2 PASS、缺 fixture 与无凭据两条失败路径均 EXIT=1。
+逐行预期见 `docs/checks/10-offline-selftest.log`：40 项断言全过、AC2 PASS、缺 fixture 与无凭据两条失败路径均 EXIT=1。
 
 本地静态校验（无需 AK）用 `scripts/run-local-checks.ps1`：terraform 不在 PATH 时会自动回退到工作区的便携版，也可用 `-Terraform <路径>`、`-Python <路径>` 指定；脚本逐步把命令、原始输出与 EXIT 写进 `docs/checks/`。等价的单条命令：
 
@@ -179,7 +179,7 @@ terraform init -backend=false                      # EXIT=0
 terraform validate                                 # EXIT=0
 terraform plan -out tfplan.bin                     # EXIT=0
 terraform show -json tfplan.bin > plan.json
-python ../../scripts/verify-plan.py plan.json      # 37 项断言全通过
+python ../../scripts/verify-plan.py plan.json      # 40 项断言全通过
 ```
 
 ## 已知边界

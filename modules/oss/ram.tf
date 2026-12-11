@@ -13,10 +13,11 @@ locals {
         ]
       },
       {
-        Sid    = "BackupsWriteOnly"
+        Sid    = "BackupsReadAppendNoDelete"
         Effect = "Allow"
         Action = [
           "oss:PutObject",
+          "oss:GetObject",
           "oss:InitiateMultipartUpload",
           "oss:UploadPart",
           "oss:CompleteMultipartUpload",
@@ -31,7 +32,7 @@ locals {
 resource "alicloud_ram_policy" "oss_app" {
   policy_name     = local.policy_name
   policy_document = jsonencode(local.oss_app_policy_document)
-  description     = "对象存储最小权限：media/exports 前缀读写，backups 前缀只写（无删除动作）。"
+  description     = "对象存储最小权限：media/exports 前缀读写，backups 前缀可读可追加写、不可删。"
   force           = true
 }
 

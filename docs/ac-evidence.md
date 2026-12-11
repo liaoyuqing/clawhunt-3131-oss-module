@@ -54,12 +54,12 @@ export TF_VAR_cors_origins='["https://workbench.example.com"]' TF_VAR_app_role_n
 terraform plan -out tfplan.bin                      # 无需真实凭据，配置里没有 data source
 terraform show -json tfplan.bin > plan.json
 python3 ../../scripts/extract-ac2.py plan.json      # AC2 专项，PASS/EXIT=0
-python3 ../../scripts/verify-plan.py plan.json      # EXIT=0 表示 37 项断言全过
+python3 ../../scripts/verify-plan.py plan.json      # EXIT=0 表示 40 项断言全过
 grep -A3 'exports-expire-7d' <(terraform show tfplan.bin)   # 人读：能看到 days = 7
 ```
 
 预期：`plan` 里 `module.oss.alicloud_oss_bucket.exports` 的 `lifecycle_rule` 显示 `expiration { days = 7 }`；
-断言脚本输出 `PASS  AC2 exports expiration.days == 7`，末尾 `合计 37 项断言，通过 37 项，失败 0 项`。
+断言脚本输出 `PASS  AC2 exports expiration.days == 7`，末尾 `合计 40 项断言，通过 40 项，失败 0 项`。
 证据：`docs/checks/04-plan.log`（plan 全文）、`docs/checks/06-plan-assert.log`（断言逐条结果），两份都是本机真实跑出来的。
 
 ## AC3 应用角色写入未授权前缀、删除 backups 对象均返回 AccessDenied
@@ -75,7 +75,7 @@ export OSS_ACCESS_KEY_ID=... OSS_ACCESS_KEY_SECRET=... OSS_SESSION_TOKEN=...
 # 3. 越权前缀：不在模块授权的 app/media/ 下，应被拒
 ossutil cp probe.txt oss://clawhunt-prod-media/other/unauthorized.txt -f
 
-# 4. 删除 backups 桶对象：应用角色只写不可删，应被拒
+# 4. 删除 backups 桶对象：应用角色可读可追加写、不可删，应被拒
 ossutil rm oss://clawhunt-prod-backups/app/backups/seed.bin -f
 
 # 5. 对照：授权前缀内写入必须成功，证明拒绝来自前缀与动作而不是策略整体失效
@@ -83,7 +83,7 @@ ossutil cp probe.txt oss://clawhunt-prod-media/app/media/probe-by-app.txt -f
 ```
 
 预期：第 3、4 步的 stderr 出现 `AccessDenied`（或 `You have no right to access this object`），`EXIT` 非 0；第 5 步 `EXIT=0`。
-证据：`docs/checks/ac3-access-denied.log`（本次实测用临时 RAM 用户 + 受限 AK 代替 STS，策略与 `policies/oss-app-policy.json` 同构：越权前缀 403 `AccessDenied` RequestId 6B1C6707D888493233AB2D0A，删 backups 对象 403 `AccessDenied` RequestId 6B1C6708BE40FC30356F1816，授权前缀写入 200）。删除被拒是因为策略只授写、未授 `DeleteObject`，不是显式 Deny。
+证据：`docs/checks/ac3-access-denied.log`（本次实测用临时 RAM 用户 + 受限 AK 代替 STS，策略与 `policies/oss-app-policy.json` 同构：越权前缀 403 `AccessDenied` RequestId 6B1C6707D888493233AB2D0A，删 backups 对象 403 `AccessDenied` RequestId 6B1C6708BE40FC30356F1816，授权前缀写入 200）。删除被拒是因为策略未授 `DeleteObject`（backups 已授 `GetObject`），不是显式 Deny。
 云端侧同样能在操作审计里看到这两条被拒记录：RAM 角色的 `PutObject` 与 `DeleteObject` 请求返回 403。
 
 ## AC4 按 README 命令恢复被删除的对象（删 delete marker 主路径）
