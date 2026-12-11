@@ -1,0 +1,7 @@
+.terraform/
+.terraform.lock.hcl
+tfplan.bin
+tfplan.tfplan
+plan.json
+*.tfstate
+*.tfstate.backup

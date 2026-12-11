@@ -1,0 +1,6 @@
+region        = "cn-hangzhou"
+prefix        = "clawhunt"
+env           = "dev"
+kms_key_id    = "key-demo00000000"
+cors_origins  = ["https://workbench.example.com", "https://www.example.com"]
+app_role_name = "clawhunt-app-dev"

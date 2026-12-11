@@ -1,0 +1,45 @@
+# command: python -m json.tool policies/oss-app-policy.json
+{
+    "Version": "1",
+    "Statement": [
+        {
+            "Sid": "MediaAndExportsObjectReadWrite",
+            "Effect": "Allow",
+            "Action": [
+                "oss:PutObject",
+                "oss:GetObject",
+                "oss:DeleteObject"
+            ],
+            "Resource": [
+                "acs:oss:*:*:clawhunt-prod-media/app/media/*",
+                "acs:oss:*:*:clawhunt-prod-exports/app/exports/*"
+            ]
+        },
+        {
+            "Sid": "BackupsWriteOnly",
+            "Effect": "Allow",
+            "Action": [
+                "oss:PutObject",
+                "oss:InitiateMultipartUpload",
+                "oss:UploadPart",
+                "oss:CompleteMultipartUpload"
+            ],
+            "Resource": [
+                "acs:oss:*:*:clawhunt-prod-backups/app/backups/*"
+            ]
+        },
+        {
+            "Sid": "BackupsDenyDelete",
+            "Effect": "Deny",
+            "Action": [
+                "oss:DeleteObject",
+                "oss:DeleteMultipleObjects",
+                "oss:AbortMultipartUpload"
+            ],
+            "Resource": [
+                "acs:oss:*:*:clawhunt-prod-backups/*"
+            ]
+        }
+    ]
+}
+EXIT=0

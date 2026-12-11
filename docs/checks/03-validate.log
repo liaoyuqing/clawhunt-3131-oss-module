@@ -1,0 +1,3 @@
+# command: terraform validate -no-color
+Success! The configuration is valid.
+EXIT=0

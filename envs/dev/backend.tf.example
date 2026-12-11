@@ -1,0 +1,7 @@
+terraform {
+  required_version = ">= 1.6.0"
+
+  # 状态文件放客户自有 OSS 桶，开启服务端加密与版本控制；
+  # 首次使用前替换为真实桶名与地域即可。
+  backend "oss" {}
+}

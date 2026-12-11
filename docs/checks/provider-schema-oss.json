@@ -1,0 +1,792 @@
+{
+  "provider": "aliyun/alicloud",
+  "provider_version": "2.3.0",
+  "resource_schemas": {
+    "alicloud_oss_bucket": {
+      "version": 0,
+      "block": {
+        "attributes": {
+          "acl": {
+            "type": "string",
+            "description_kind": "plain",
+            "deprecated": true,
+            "deprecation_message": "Field 'acl' has been deprecated since provider version 1.220.0. New resource 'alicloud_oss_bucket_acl' instead.",
+            "optional": true,
+            "computed": true
+          },
+          "bucket": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true,
+            "computed": true
+          },
+          "creation_date": {
+            "type": "string",
+            "description_kind": "plain",
+            "computed": true
+          },
+          "extranet_endpoint": {
+            "type": "string",
+            "description_kind": "plain",
+            "computed": true
+          },
+          "force_destroy": {
+            "type": "bool",
+            "description_kind": "plain",
+            "optional": true
+          },
+          "id": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true,
+            "computed": true
+          },
+          "intranet_endpoint": {
+            "type": "string",
+            "description_kind": "plain",
+            "computed": true
+          },
+          "lifecycle_rule_allow_same_action_overlap": {
+            "type": "bool",
+            "description_kind": "plain",
+            "optional": true
+          },
+          "location": {
+            "type": "string",
+            "description_kind": "plain",
+            "computed": true
+          },
+          "logging_isenable": {
+            "type": "bool",
+            "description_kind": "plain",
+            "deprecated": true,
+            "deprecation_message": "Deprecated from 1.37.0. When `logging` is set, the bucket logging will be able.",
+            "optional": true
+          },
+          "owner": {
+            "type": "string",
+            "description_kind": "plain",
+            "computed": true
+          },
+          "policy": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true
+          },
+          "redundancy_type": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true
+          },
+          "resource_group_id": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true,
+            "computed": true
+          },
+          "storage_class": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true
+          },
+          "tags": {
+            "type": [
+              "map",
+              "string"
+            ],
+            "description_kind": "plain",
+            "optional": true
+          }
+        },
+        "block_types": {
+          "access_monitor": {
+            "nesting_mode": "list",
+            "block": {
+              "attributes": {
+                "status": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true,
+                  "computed": true
+                }
+              },
+              "description_kind": "plain"
+            },
+            "max_items": 1
+          },
+          "cors_rule": {
+            "nesting_mode": "list",
+            "block": {
+              "attributes": {
+                "allowed_headers": {
+                  "type": [
+                    "list",
+                    "string"
+                  ],
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "allowed_methods": {
+                  "type": [
+                    "list",
+                    "string"
+                  ],
+                  "description_kind": "plain",
+                  "required": true
+                },
+                "allowed_origins": {
+                  "type": [
+                    "list",
+                    "string"
+                  ],
+                  "description_kind": "plain",
+                  "required": true
+                },
+                "expose_headers": {
+                  "type": [
+                    "list",
+                    "string"
+                  ],
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "max_age_seconds": {
+                  "type": "number",
+                  "description_kind": "plain",
+                  "optional": true
+                }
+              },
+              "description_kind": "plain"
+            },
+            "max_items": 10
+          },
+          "lifecycle_rule": {
+            "nesting_mode": "list",
+            "block": {
+              "attributes": {
+                "enabled": {
+                  "type": "bool",
+                  "description_kind": "plain",
+                  "required": true
+                },
+                "id": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true,
+                  "computed": true
+                },
+                "prefix": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "tags": {
+                  "type": [
+                    "map",
+                    "string"
+                  ],
+                  "description_kind": "plain",
+                  "optional": true
+                }
+              },
+              "block_types": {
+                "abort_multipart_upload": {
+                  "nesting_mode": "set",
+                  "block": {
+                    "attributes": {
+                      "created_before_date": {
+                        "type": "string",
+                        "description_kind": "plain",
+                        "optional": true
+                      },
+                      "days": {
+                        "type": "number",
+                        "description_kind": "plain",
+                        "optional": true
+                      }
+                    },
+                    "description_kind": "plain"
+                  }
+                },
+                "expiration": {
+                  "nesting_mode": "set",
+                  "block": {
+                    "attributes": {
+                      "created_before_date": {
+                        "type": "string",
+                        "description_kind": "plain",
+                        "optional": true
+                      },
+                      "date": {
+                        "type": "string",
+                        "description_kind": "plain",
+                        "optional": true
+                      },
+                      "days": {
+                        "type": "number",
+                        "description_kind": "plain",
+                        "optional": true
+                      },
+                      "expired_object_delete_marker": {
+                        "type": "bool",
+                        "description_kind": "plain",
+                        "optional": true
+                      }
+                    },
+                    "description_kind": "plain"
+                  }
+                },
+                "filter": {
+                  "nesting_mode": "list",
+                  "block": {
+                    "attributes": {
+                      "object_size_greater_than": {
+                        "type": "number",
+                        "description_kind": "plain",
+                        "optional": true
+                      },
+                      "object_size_less_than": {
+                        "type": "number",
+                        "description_kind": "plain",
+                        "optional": true
+                      }
+                    },
+                    "block_types": {
+                      "not": {
+                        "nesting_mode": "list",
+                        "block": {
+                          "attributes": {
+                            "prefix": {
+                              "type": "string",
+                              "description_kind": "plain",
+                              "optional": true
+                            }
+                          },
+                          "block_types": {
+                            "tag": {
+                              "nesting_mode": "list",
+                              "block": {
+                                "attributes": {
+                                  "key": {
+                                    "type": "string",
+                                    "description_kind": "plain",
+                                    "required": true
+                                  },
+                                  "value": {
+                                    "type": "string",
+                                    "description_kind": "plain",
+                                    "required": true
+                                  }
+                                },
+                                "description_kind": "plain"
+                              },
+                              "max_items": 1
+                            }
+                          },
+                          "description_kind": "plain"
+                        },
+                        "max_items": 1
+                      }
+                    },
+                    "description_kind": "plain"
+                  },
+                  "max_items": 1
+                },
+                "noncurrent_version_expiration": {
+                  "nesting_mode": "set",
+                  "block": {
+                    "attributes": {
+                      "days": {
+                        "type": "number",
+                        "description_kind": "plain",
+                        "required": true
+                      }
+                    },
+                    "description_kind": "plain"
+                  }
+                },
+                "noncurrent_version_transition": {
+                  "nesting_mode": "set",
+                  "block": {
+                    "attributes": {
+                      "days": {
+                        "type": "number",
+                        "description_kind": "plain",
+                        "required": true
+                      },
+                      "is_access_time": {
+                        "type": "bool",
+                        "description_kind": "plain",
+                        "optional": true
+                      },
+                      "return_to_std_when_visit": {
+                        "type": "bool",
+                        "description_kind": "plain",
+                        "optional": true
+                      },
+                      "storage_class": {
+                        "type": "string",
+                        "description_kind": "plain",
+                        "required": true
+                      }
+                    },
+                    "description_kind": "plain"
+                  }
+                },
+                "transitions": {
+                  "nesting_mode": "set",
+                  "block": {
+                    "attributes": {
+                      "created_before_date": {
+                        "type": "string",
+                        "description_kind": "plain",
+                        "optional": true
+                      },
+                      "days": {
+                        "type": "number",
+                        "description_kind": "plain",
+                        "optional": true
+                      },
+                      "is_access_time": {
+                        "type": "bool",
+                        "description_kind": "plain",
+                        "optional": true
+                      },
+                      "return_to_std_when_visit": {
+                        "type": "bool",
+                        "description_kind": "plain",
+                        "optional": true
+                      },
+                      "storage_class": {
+                        "type": "string",
+                        "description_kind": "plain",
+                        "required": true
+                      }
+                    },
+                    "description_kind": "plain"
+                  }
+                }
+              },
+              "description_kind": "plain"
+            },
+            "max_items": 1000
+          },
+          "logging": {
+            "nesting_mode": "list",
+            "block": {
+              "attributes": {
+                "target_bucket": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "required": true
+                },
+                "target_prefix": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                }
+              },
+              "description_kind": "plain"
+            },
+            "max_items": 1
+          },
+          "referer_config": {
+            "nesting_mode": "list",
+            "block": {
+              "attributes": {
+                "allow_empty": {
+                  "type": "bool",
+                  "description_kind": "plain",
+                  "optional": true,
+                  "computed": true
+                },
+                "referers": {
+                  "type": [
+                    "list",
+                    "string"
+                  ],
+                  "description_kind": "plain",
+                  "required": true
+                }
+              },
+              "description_kind": "plain"
+            },
+            "max_items": 1
+          },
+          "server_side_encryption_rule": {
+            "nesting_mode": "list",
+            "block": {
+              "attributes": {
+                "kms_data_encryption": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "kms_master_key_id": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "sse_algorithm": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "required": true
+                }
+              },
+              "description_kind": "plain"
+            },
+            "max_items": 1
+          },
+          "transfer_acceleration": {
+            "nesting_mode": "list",
+            "block": {
+              "attributes": {
+                "enabled": {
+                  "type": "bool",
+                  "description_kind": "plain",
+                  "required": true
+                }
+              },
+              "description_kind": "plain"
+            },
+            "max_items": 1
+          },
+          "versioning": {
+            "nesting_mode": "list",
+            "block": {
+              "attributes": {
+                "status": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "required": true
+                }
+              },
+              "description_kind": "plain"
+            },
+            "max_items": 1
+          },
+          "website": {
+            "nesting_mode": "list",
+            "block": {
+              "attributes": {
+                "error_document": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "index_document": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "required": true
+                }
+              },
+              "description_kind": "plain"
+            },
+            "max_items": 1
+          }
+        },
+        "description_kind": "plain"
+      }
+    },
+    "alicloud_oss_bucket_acl": {
+      "version": 0,
+      "block": {
+        "attributes": {
+          "acl": {
+            "type": "string",
+            "description_kind": "plain",
+            "required": true
+          },
+          "bucket": {
+            "type": "string",
+            "description_kind": "plain",
+            "required": true
+          },
+          "id": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true,
+            "computed": true
+          }
+        },
+        "block_types": {
+          "timeouts": {
+            "nesting_mode": "single",
+            "block": {
+              "attributes": {
+                "create": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "delete": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "update": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                }
+              },
+              "description_kind": "plain"
+            }
+          }
+        },
+        "description_kind": "plain"
+      }
+    },
+    "alicloud_oss_bucket_public_access_block": {
+      "version": 0,
+      "block": {
+        "attributes": {
+          "block_public_access": {
+            "type": "bool",
+            "description_kind": "plain",
+            "required": true
+          },
+          "bucket": {
+            "type": "string",
+            "description_kind": "plain",
+            "required": true
+          },
+          "id": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true,
+            "computed": true
+          }
+        },
+        "block_types": {
+          "timeouts": {
+            "nesting_mode": "single",
+            "block": {
+              "attributes": {
+                "create": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "delete": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "update": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                }
+              },
+              "description_kind": "plain"
+            }
+          }
+        },
+        "description_kind": "plain"
+      }
+    },
+    "alicloud_ram_policy": {
+      "version": 0,
+      "block": {
+        "attributes": {
+          "attachment_count": {
+            "type": "number",
+            "description_kind": "plain",
+            "computed": true
+          },
+          "create_time": {
+            "type": "string",
+            "description_kind": "plain",
+            "computed": true
+          },
+          "default_version": {
+            "type": "string",
+            "description_kind": "plain",
+            "computed": true
+          },
+          "description": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true
+          },
+          "document": {
+            "type": "string",
+            "description_kind": "plain",
+            "deprecated": true,
+            "deprecation_message": "Field 'document' has been deprecated from provider version 1.114.0. New field 'policy_document' instead.",
+            "optional": true,
+            "computed": true
+          },
+          "force": {
+            "type": "bool",
+            "description_kind": "plain",
+            "optional": true
+          },
+          "id": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true,
+            "computed": true
+          },
+          "name": {
+            "type": "string",
+            "description_kind": "plain",
+            "deprecated": true,
+            "deprecation_message": "Field 'name' has been deprecated from provider version 1.114.0. New field 'policy_name' instead.",
+            "optional": true,
+            "computed": true
+          },
+          "policy_document": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true,
+            "computed": true
+          },
+          "policy_name": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true,
+            "computed": true
+          },
+          "rotate_strategy": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true
+          },
+          "tags": {
+            "type": [
+              "map",
+              "string"
+            ],
+            "description_kind": "plain",
+            "optional": true
+          },
+          "type": {
+            "type": "string",
+            "description_kind": "plain",
+            "computed": true
+          },
+          "version": {
+            "type": "string",
+            "description_kind": "plain",
+            "deprecated": true,
+            "deprecation_message": "Field 'version' has been deprecated from version 1.49.0, and use field 'document' to replace. ",
+            "optional": true
+          },
+          "version_id": {
+            "type": "string",
+            "description_kind": "plain",
+            "computed": true
+          }
+        },
+        "block_types": {
+          "statement": {
+            "nesting_mode": "set",
+            "block": {
+              "attributes": {
+                "action": {
+                  "type": [
+                    "list",
+                    "string"
+                  ],
+                  "description_kind": "plain",
+                  "required": true
+                },
+                "effect": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "required": true
+                },
+                "resource": {
+                  "type": [
+                    "list",
+                    "string"
+                  ],
+                  "description_kind": "plain",
+                  "required": true
+                }
+              },
+              "description_kind": "plain",
+              "deprecated": true,
+              "deprecation_message": "Field 'statement' has been deprecated from version 1.49.0, and use field 'document' to replace. "
+            }
+          },
+          "timeouts": {
+            "nesting_mode": "single",
+            "block": {
+              "attributes": {
+                "create": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "delete": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "update": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                }
+              },
+              "description_kind": "plain"
+            }
+          }
+        },
+        "description_kind": "plain"
+      }
+    },
+    "alicloud_ram_role_policy_attachment": {
+      "version": 0,
+      "block": {
+        "attributes": {
+          "id": {
+            "type": "string",
+            "description_kind": "plain",
+            "optional": true,
+            "computed": true
+          },
+          "policy_name": {
+            "type": "string",
+            "description_kind": "plain",
+            "required": true
+          },
+          "policy_type": {
+            "type": "string",
+            "description_kind": "plain",
+            "required": true
+          },
+          "role_name": {
+            "type": "string",
+            "description_kind": "plain",
+            "required": true
+          }
+        },
+        "block_types": {
+          "timeouts": {
+            "nesting_mode": "single",
+            "block": {
+              "attributes": {
+                "create": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                },
+                "delete": {
+                  "type": "string",
+                  "description_kind": "plain",
+                  "optional": true
+                }
+              },
+              "description_kind": "plain"
+            }
+          }
+        },
+        "description_kind": "plain"
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+# command: terraform show -json tfplan.bin
+plan.json written
+EXIT=0

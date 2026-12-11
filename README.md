@@ -1,0 +1,148 @@
+# modules/oss —— 私有桶、SSE-KMS、生命周期与跨域
+
+阿里云 OSS 的对象存储模块：三个按用途拆分的桶、统一私有 ACL 与阻止公共访问、KMS 服务端加密、
+版本控制与生命周期、按桶加前缀的最小权限 RAM 策略、只允许指定来源的 CORS 与防盗链。
+
+## 目录
+
+```text
+modules/oss/            可复用模块（桶、生命周期、CORS、Referer、加密、RAM 策略）
+  main.tf               三个桶与各自的生命周期/CORS/Referer/加密
+  bucket-acl.tf         桶 ACL 统一 private
+  public-access.tf      阻止公共访问
+  ram.tf                最小权限策略与角色绑定
+  variables.tf          五个入参
+  outputs.tf            桶名、对象前缀、策略名与策略正文
+envs/dev/               调用示例（provider 与 module 接线、tfvars 示例）
+policies/               渲染后的 RAM 策略 JSON（审计用）
+docs/lifecycle-rules.md 生命周期规则表
+docs/ac-evidence.md     四条验收标准的取证步骤与预期输出
+docs/checks/            本地静态校验的真实日志（命令、输出、EXIT）
+scripts/verify-plan.py  对 plan 结果做断言（AC2 与结构口径）
+scripts/verify-oss-ac.sh 云端验收脚本（AC1/3/4，需真实账号）
+scripts/run-local-checks.ps1 本地一键静态校验并落日志
+```
+
+## 依赖与运行环境
+
+| 组件 | 版本 | 说明 |
+| --- | --- | --- |
+| Terraform | >= 1.6（本次实测 1.17.3） | 只用内置 provider 机制，无额外插件 |
+| aliyun/alicloud provider | ~> 2.3（本次实测 2.3.0） | 桶、ACL、阻止公共访问、RAM 策略均由该 provider 管理 |
+| Python 3 | >= 3.9 | 仅在 scripts/verify-plan.py 解析 plan JSON 时使用，无第三方库 |
+| ossutil / aliyun CLI | 当前版本 | 仅云端验收脚本使用，模块本身不依赖 |
+
+模块不需要任何外部账号即可完成 fmt 与 validate；plan 也只做配置展开，不需要真实凭据；
+只有 apply 与云端验收脚本需要真实阿里云 AK。
+
+## 入参
+
+| 变量 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `prefix` | string | 否（默认 `clawhunt`） | 资源名前缀，参与桶名与策略名 |
+| `env` | string | 是 | `dev` / `staging` / `prod`，参与桶名 |
+| `kms_key_id` | string | 是 | KMS 主密钥 ID，三个桶统一 SSE-KMS 加密 |
+| `cors_origins` | list(string) | 是 | 工作台与官网的 https 源，同时用于 CORS 与 Referer 白名单 |
+| `app_role_name` | string | 是 | 应用 RAM 角色名，最小权限策略附加到该角色 |
+
+变量校验会拒绝 `http://`、带路径或通配符的来源，以及空 `kms_key_id`、空角色名。
+桶名固定为 `<prefix>-<env>-media`、`-exports`、`-backups` 三个。
+
+## 运行
+
+```bash
+cd envs/dev
+export ALICLOUD_ACCESS_KEY=...            # 仅 apply 与 plan 认证需要
+export ALICLOUD_SECRET_KEY=...
+terraform init -backend=false
+terraform validate
+terraform plan -out tfplan.bin -var kms_key_id=<密钥ID>
+terraform apply tfplan.bin
+```
+
+`-var kms_key_id=...` 也可以写成 `envs/dev/terraform.tfvars`（参考同目录的 `terraform.tfvars.example`）。
+远程状态用 OSS 后端，示例见 `envs/dev/backend.tf.example`：换成客户自有桶并开启加密与版本控制即可。
+
+## 三桶与生命周期
+
+| 桶 | 用途 | 版本控制 | 规则 | 取值 |
+| --- | --- | --- | --- | --- |
+| media | 会员上传的图片与附件 | Enabled | 历史版本清理 | 30 天 |
+| exports | 导出文件 | 未开启 | 过期删除 | 7 天 |
+| backups | 逻辑备份与日志归档 | Enabled | 转低频 / 转归档 / 历史版本清理 | 30 天 IA / 180 天 Archive / 30 天 |
+
+三桶都开启阻止公共访问，ACL 为 private，默认加密为 SSE-KMS；未完成的分片上传会在 3 到 7 天后被中止清理。
+完整字段与取值口径见 `docs/lifecycle-rules.md`。
+
+## 最小权限
+
+`alicloud_ram_policy.oss_app` 只授对象级动作，资源精确到 `桶/前缀/*`：
+
+| 资源 | 允许 | 拒绝 |
+| --- | --- | --- |
+| `clawhunt-<env>-media/app/media/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
+| `clawhunt-<env>-exports/app/exports/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
+| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject` 与分片上传四动作 | `oss:DeleteObject` `oss:DeleteMultipleObjects` `oss:AbortMultipartUpload` |
+
+`backups` 桶的删除动作不仅不授权，还写了一条显式 Deny：即使以后误挂别的允许删除的策略，备份对象仍然删不掉。
+没有授予任何桶级管理动作（列桶、改 ACL、改策略、配置生命周期），这些只能由管理员在控制台或本模块里做。
+渲染后的策略 JSON 见 `policies/oss-app-policy.json`，`terraform output oss_policy_document` 也能拿到同一份内容。
+
+## 跨域与防盗链
+
+三个桶共用一条 CORS 规则：`allowed_origins = var.cors_origins`、`allowed_methods = [GET, PUT, HEAD]`、
+`allowed_headers = [*]`，`expose_headers` 只放 ETag、x-oss-request-id 与 Content-Length，`max_age_seconds = 600`。
+`referer_config` 的 `referers` 与 `cors_origins` 完全一致，`allow_empty = false` 表示无 Referer 的请求一律拒绝。
+因为来源列表只接受 https 源且不允许通配符，浏览器侧只有工作台与官网两个域名能发起跨域读写。
+
+## 恢复被误删或误覆盖的对象
+
+media 与 backups 开了版本控制，删除或覆盖只会产生新的删除标记/新版本，旧版本仍在。恢复分三步：
+
+```bash
+# 1. 列出该对象的全部版本，找到要回到的那一版 versionId（输出里每行末尾的 versionid）
+ossutil ls oss://clawhunt-prod-media/app/media/report.pdf --all-versions
+
+# 2. 按版本号把旧版本拉回本地（--version-id 指向第 1 步查到的值）
+export VID_OLD=<第 1 步输出里那一版的 versionId>
+ossutil cp oss://clawhunt-prod-media/app/media/report.pdf ./report-restored.pdf \
+  --version-id "$VID_OLD"
+
+# 3. 用恢复出来的内容覆盖当前对象，形成一个新的“恢复”版本，线上立即回到旧内容
+ossutil cp ./report-restored.pdf oss://clawhunt-prod-media/app/media/report.pdf -f
+```
+
+控制台等价路径：Bucket → 文件列表 → 目标对象 → 历史版本 → 选旧版本下载，再按第 3 步覆盖回去。
+如果对象已被**硬删除**（关闭版本控制后删除），版本链会一起消失，只能从备份桶的副本恢复。
+
+## 验收
+
+| 验收标准 | 取证方式 | 预期输出 |
+| --- | --- | --- |
+| AC1 匿名访问返回 403 | `scripts/verify-oss-ac.sh` 的 AC1 段，或 `docs/ac-evidence.md` 的 curl 命令 | `http_status=403`，同时记录 AccessDenied 的 XML 正文 |
+| AC2 plan 里 exports 为 7 天过期 | `terraform plan -out tfplan.bin` 后跑 `scripts/verify-plan.py` | `PASS  AC2 exports expiration.days == 7` |
+| AC3 越权前缀与删备份被拒 | 脚本 AC3 段（AssumeRole 换 STS 后写入 `other/` 前缀、删除 backups 对象） | 两条日志都出现 `AccessDenied`，且授权前缀内的写入仍成功 |
+| AC4 恢复上一版本 | 脚本 AC4 段（列版本 → `--version-id` 取回 → 与第一版比对） | `PASS  AC4 按 versionId 恢复到第一版且内容一致` |
+
+本地静态校验（无需 AK）用 `scripts/run-local-checks.ps1`：terraform 不在 PATH 时会自动回退到工作区的便携版，也可用 `-Terraform <路径>`、`-Python <路径>` 指定；脚本逐步把命令、原始输出与 EXIT 写进 `docs/checks/`。等价的单条命令：
+
+```bash
+# 在 app 根目录：
+terraform fmt -recursive -check -diff              # EXIT=0
+
+# 在 app/envs/dev：
+cd envs/dev
+terraform init -backend=false                      # EXIT=0
+terraform validate                                 # EXIT=0
+terraform plan -out tfplan.bin                     # EXIT=0
+terraform show -json tfplan.bin > plan.json
+python ../../scripts/verify-plan.py plan.json      # 36 项断言全通过
+```
+
+## 已知边界
+
+- 本模块只建桶与策略，**不建 KMS 密钥**：`kms_key_id` 由密钥管理工单产出后传入，避免一个模块同时管密钥生命周期。
+- 本模块**不建应用 RAM 角色**：`app_role_name` 指向已存在的角色，策略以 `Custom` 类型附加；角色的信任策略不在本模块范围内。
+- 云端 AC1/AC3/AC4 需要真实账号执行：`scripts/verify-oss-ac.sh` 假定模块已 apply、管理员 AK 有测试桶写权限。
+- plan 在无凭据环境也能跑，是因为配置里没有 data source 且 state 为空，provider 只做结构校验不访问云端；apply 必须真实凭据。
+- 桶名全局唯一：同一账号下重复 `prefix` + `env` 组合会报桶已存在，换前缀即可。

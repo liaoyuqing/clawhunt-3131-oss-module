@@ -1,0 +1,3 @@
+# command: bash -n scripts/verify-oss-ac.sh
+
+EXIT=0

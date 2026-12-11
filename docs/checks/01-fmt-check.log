@@ -1,0 +1,3 @@
+# command: terraform fmt -recursive -check -diff
+
+EXIT=0
