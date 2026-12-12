@@ -7,11 +7,8 @@ locals {
   buckets        = [local.bucket_media, local.bucket_exports, local.bucket_backups]
 
   # 应用只在这三个对象前缀下读写，前缀之外一律不授权。
-  app_prefix = "app"
-  # Referer 白名单直接复用 cors_origins 的原始取值（已由变量校验保证是 https 源、可带 /*），
-  # 不再二次拼 "https://" 前缀，避免输入里已带 scheme 时被重复处理。
-  referer_origins = var.cors_origins
-  policy_name     = "${local.name_prefix}-oss-app-access"
+  app_prefix  = "app"
+  policy_name = "${local.name_prefix}-oss-app-access"
 
   allowed_methods = ["GET", "PUT", "HEAD"]
   allowed_headers = ["Content-Type", "Content-MD5", "Content-Length", "Authorization", "x-oss-security-token"]
@@ -57,7 +54,7 @@ resource "alicloud_oss_bucket" "media" {
 
   referer_config {
     allow_empty = false
-    referers    = local.referer_origins
+    referers    = var.cors_origins
   }
 
 }
@@ -98,7 +95,7 @@ resource "alicloud_oss_bucket" "exports" {
 
   referer_config {
     allow_empty = false
-    referers    = local.referer_origins
+    referers    = var.cors_origins
   }
 
 }
@@ -156,7 +153,7 @@ resource "alicloud_oss_bucket" "backups" {
 
   referer_config {
     allow_empty = false
-    referers    = local.referer_origins
+    referers    = var.cors_origins
   }
 
 }

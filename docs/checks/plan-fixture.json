@@ -1588,7 +1588,7 @@
                       },
                       "referers": {
                         "references": [
-                          "local.referer_origins"
+                          "var.cors_origins"
                         ]
                       }
                     }
@@ -1698,7 +1698,7 @@
                       },
                       "referers": {
                         "references": [
-                          "local.referer_origins"
+                          "var.cors_origins"
                         ]
                       }
                     }
@@ -1796,7 +1796,7 @@
                       },
                       "referers": {
                         "references": [
-                          "local.referer_origins"
+                          "var.cors_origins"
                         ]
                       }
                     }
@@ -1995,7 +1995,7 @@
       ]
     }
   ],
-  "timestamp": "2026-12-12T06:16:54Z",
+  "timestamp": "2026-12-12T06:38:05Z",
   "applyable": true,
   "complete": true,
   "errored": false

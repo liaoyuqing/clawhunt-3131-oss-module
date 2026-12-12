@@ -1,0 +1,21 @@
+# AC1 三个桶匿名访问验证（media / exports / backups）
+# 区域: cn-chengdu  时间: 2026-12-12 14:38:48 +08
+# 命令（curl，无认证头、无 Cookie）: 对每个桶 app/<bucket>/probe.txt
+
+$ curl -sS -o anon-media.xml -w "%{http_code}" https://clawhunt-3131-ac1-20261212143848-media.oss-cn-chengdu.aliyuncs.com/app/media/probe.txt
+  HTTP=403 Code=AccessDenied RequestId=6B1CEBFA51A02B32327732A1
+  管理员 HEAD 同对象: HTTP 200 size=23（对象存在，403 来自桶 ACL）
+
+$ curl -sS -o anon-exports.xml -w "%{http_code}" https://clawhunt-3131-ac1-20261212143848-exports.oss-cn-chengdu.aliyuncs.com/app/exports/probe.txt
+  HTTP=403 Code=AccessDenied RequestId=6B1CEBFBBE40FC373122CC93
+  管理员 HEAD 同对象: HTTP 200 size=25（对象存在，403 来自桶 ACL）
+
+$ curl -sS -o anon-backups.xml -w "%{http_code}" https://clawhunt-3131-ac1-20261212143848-backups.oss-cn-chengdu.aliyuncs.com/app/backups/probe.txt
+  HTTP=403 Code=AccessDenied RequestId=6B1CEBFCC0627D31395696A8
+  管理员 HEAD 同对象: HTTP 200 size=25（对象存在，403 来自桶 ACL）
+
+RESULT: media=403 exports=403 backups=403
+ANON_ALL_403=PASS
+cleanup: deleted bucket clawhunt-3131-ac1-20261212143848-media
+cleanup: deleted bucket clawhunt-3131-ac1-20261212143848-exports
+cleanup: deleted bucket clawhunt-3131-ac1-20261212143848-backups

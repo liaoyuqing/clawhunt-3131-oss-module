@@ -48,16 +48,26 @@ terraform plan 的资源总数 **8**：3 × alicloud_oss_bucket + 3 × alicloud_
 
 ## 三、验收证据
 
-### AC1 匿名访问返回 403
+### AC1 三个桶匿名访问均返回 403
 
 ```bash
-curl -sS -o anon-body.xml -w "%{http_code}" \
-  https://clawhunt-3131-verify-20261212041806-media.oss-cn-chengdu.aliyuncs.com/app/media/probe.txt
+for b in media exports backups; do
+  curl -sS -o anon-$b.xml -w "%{http_code}\n" \
+    https://clawhunt-3131-ac1-20261212143848-$b.oss-cn-chengdu.aliyuncs.com/app/$b/probe.txt
+done
 ```
 
-输出 `403`；响应体 Code=AccessDenied、Message=You have no right to access this object because of bucket acl.、
-RequestId=6B1C5AB829E31A3635078926。管理员 HEAD 同一对象返回 200，证明对象存在，403 来自桶 ACL。
-日志 docs/checks/ac1-anonymous-403.log。
+日志原文（docs/checks/ac1-anonymous-403-all.log）：
+
+```
+media   HTTP=403 Code=AccessDenied RequestId=6B1CEBFA51A02B32327732A1
+exports HTTP=403 Code=AccessDenied RequestId=6B1CEBFBBE40FC373122CC93
+backups HTTP=403 Code=AccessDenied RequestId=6B1CEBFCC0627D31395696A8
+RESULT: media=403 exports=403 backups=403
+ANON_ALL_403=PASS
+```
+
+三个桶各自的管理员 HEAD 同对象均 200（对象存在），403 来自桶 ACL；验证后三个桶已删除。
 
 ### AC2 plan 中 exports 为 7 天过期
 
@@ -74,14 +84,20 @@ plan 事实：exports 的 lifecycle_rule[0].prefix=app/exports/、expiration.day
 
 ### AC3 越权写与删备份被拒
 
-环境无 STS，按等价方式建临时 RAM 用户（策略与 ram.tf 同构）并签发受限 AK，三次请求结果：
+环境无 STS，按等价方式建临时 RAM 用户（策略与 ram.tf 同构）并签发受限 AK，日志原文
+（docs/checks/ac3-access-denied.log）：
 
-1. 写 media 桶未授权前缀 other/x.txt → HTTP 403 AccessDenied，RequestId=6B1C6707D888493233AB2D0A
-2. 删 backups 桶 app/backups/seed.bin → HTTP 403 AccessDenied，RequestId=6B1C6708BE40FC30356F1816
-3. 对照：写授权前缀 app/media/x.txt → HTTP 200，ETag=7ADBF85100CF10684E99C2DD2FEB0569
+```
+$ 受限凭据写入未授权前缀（media 桶 other/ 前缀）
+  结果: HTTP 403 AccessDenied  RequestId=6B1C6707D888493233AB2D0A
+$ 受限凭据删除 backups 桶对象 app/backups/seed.bin
+  结果: HTTP 403 AccessDenied  RequestId=6B1C6708BE40FC30356F1816
+$ 对照：受限凭据写入授权前缀（media 桶 app/media/ 前缀）
+  结果: HTTP 200 ETag=7ADBF85100CF10684E99C2DD2FEB0569（授权前缀可写）
+```
 
-前两条证明前缀级最小授权生效，第三条证明策略没有把正常写入一起拒掉。取证后临时用户、策略与验证桶已删除。
-日志 docs/checks/ac3-access-denied.log。
+前两条证明前缀级最小授权生效（backups 只授写、未授 DeleteObject），第三条证明策略没有把正常写入一起拒掉。
+取证后临时用户、策略与验证桶均已删除。
 
 ### AC4 按 README 恢复上一版本
 
@@ -90,13 +106,25 @@ plan 事实：exports 的 lifecycle_rule[0].prefix=app/exports/、expiration.day
 # 2) README 主路径：删掉 delete marker，对象回到上一版
 python scripts/restore-version.py --bucket clawhunt-3131-verify-20261212051659-media \
   --key app/media/delete-marker-demo-20261212-051700.txt --drop-delete-marker
-#   delete_object(versionId=CAEQhwQY...): HTTP 204
-#   DROP_MARKER_OK   EXIT=0
 ```
 
-恢复后 GET 200，sha256=42f2b5718a1dd430ae98de6f3c097f36b7168dde5f6a46f0b48f85af671a6f0b 与删除前的 v2 相同，cmp 结果 YES；
-控制台恢复窗口截图 docs/checks/ac4-restore-window.png。另按 --version-id 写回的一次取证见 ac4-restore-script.log（RESTORE_OK，
-sha256=b8063cfdb09e9e864e2c11d81154350d04ee3d5784d636261771e4767dd45d9e，与 v1 一致）。
+日志原文（docs/checks/ac4-drop-marker.log）：
+
+```
+  当前 GET: HTTP 404 NoSuchKey（delete marker 生效）
+  delete_object(versionId=CAEQhwQY0ejxxfHum5MaIiBkYmU5ZWYxNmMxYTQ0ZGY2OTQyZTQ3N2NmZjE2NDQ5Mg--): HTTP 204
+  DROP_MARKER_OK
+[EXIT=0]
+current sha256=42f2b5718a1dd430ae98de6f3c097f36b7168dde5f6a46f0b48f85af671a6f0b
+v2      sha256=42f2b5718a1dd430ae98de6f3c097f36b7168dde5f6a46f0b48f85af671a6f0b
+内容与 v2 一致: YES
+```
+
+恢复后 GET 200，sha256 与删除前的 v2 相同；控制台版本列表截图：
+
+![AC4 恢复窗口](https://raw.githubusercontent.com/liaoyuqing/clawhunt-3131-oss-module/main/docs/checks/ac4-restore-window.png)
+
+另按 --version-id 写回的一次取证见 ac4-restore-script.log（RESTORE_OK，sha256=b8063cfd…dd45d9e 与 v1 一致）。
 
 ## 四、可复现的本地校验链（不需要 AK）
 
@@ -111,12 +139,16 @@ sha256=b8063cfdb09e9e864e2c11d81154350d04ee3d5784d636261771e4767dd45d9e，与 v1
 | bash -n scripts/verify-oss-ac.sh | EXIT=0（07-bash-syntax.log） |
 | python -m json.tool policies/oss-app-policy.json | EXIT=0（08-policy-json.log） |
 
-一键脚本：`powershell -File scripts/run-local-checks.ps1`（terraform 不在 PATH 时用 -Terraform 指定），
-逐步把命令、原始输出与 EXIT 写入 docs/checks/。plan 不需要真实凭据：配置无 data source、state 为空，provider 只做结构校验。
+一键脚本：`powershell -File scripts/run-local-checks.ps1`（terraform 不在 PATH 时用 -Terraform 指定），逐步把命令、原始输出与 EXIT 写入 docs/checks/。
+plan 的凭据是每次运行随机生成的临时值（非真实凭据）（`$env:ALICLOUD_ACCESS_KEY = "local-check-"+guid`，仓库不存任何凭据），配合 `-refresh=false`：
+配置无 data source、state 为空，plan 只做 schema 与配置展开，不调用云端 API，所以无真实 AK 也能复现。
+它证明的是配置结构与断言，不等于云端 apply 成功——apply 需要客户 AK、已存在的 KMS key 和桶名空间。
 
 ## 五、已知边界
 
 - 不建 KMS 密钥、不建 RAM 角色：kms_key_id 与 app_role_name 由账号侧提供，模块只引用。
+- 角色粒度：策略附加到传入的 var.app_role_name（需求未要求 STS 临时凭证，故交付长期角色策略）。同一个应用角色确实能读 media/exports、写读 backups，这是需求给的权限矩阵；若要服务间隔离，给不同服务传不同的 app_role_name，各自调用一次模块即可，策略本身已按桶+前缀限定。
+- Referer 例外：模块不提供 `allow_empty=true` 开关。服务端与预签名场景按 README 带 Referer 头即可（oss2、requests 两个示例），缺 Referer 返回 403 而不是静默失败；若某业务确实无法带 Referer，正确做法是单独给它一个不启用防盗链的桶配置，而不是放宽 allow_empty，否则「禁止空 Referer」这条验收不成立。
 - 防盗链在鉴权之前生效：不带 Referer 或 Referer 不在白名单的请求（服务端 SDK、预签名 URL 的脚本调用）返回 403 AccessDenied，与 RAM 越权同码；服务端需显式带 Referer 头（README 给了 oss2 示例）。模块不为任何桶开空 Referer 例外，否则「禁止空 Referer」验收不成立。
 - 转 Archive 后读取需先 Restore；低频/归档有最短存储期，30/180 天取值已满足。
 - 云端 AC1/AC3/AC4 需真实账号执行；本地链只覆盖 plan 与脚本逻辑。
@@ -138,3 +170,48 @@ python scripts/restore-version.py --bucket clawhunt-dev-media --key app/media/re
 # 次路径：把指定历史版本写回为当前版本
 python scripts/restore-version.py --bucket clawhunt-dev-media --key app/media/report.pdf --version-id <versionId>
 ```
+## 附录 C · 核心 Terraform（modules/oss/main.tf 摘录：media 桶与阻止公共访问）
+
+```hcl
+resource "alicloud_oss_bucket" "media" {
+  bucket        = local.bucket_media
+  acl           = "private"
+  force_destroy = false
+
+  versioning { status = "Enabled" }
+
+  server_side_encryption_rule {
+    sse_algorithm     = "KMS"
+    kms_master_key_id = var.kms_key_id
+  }
+
+  lifecycle_rule {
+    id      = "media-noncurrent-version-expire-30d"
+    enabled = true
+    noncurrent_version_expiration { days = 30 }
+    abort_multipart_upload { days = 7 }
+  }
+
+  cors_rule {
+    allowed_origins = var.cors_origins
+    allowed_methods = ["GET", "PUT", "HEAD"]
+    allowed_headers = ["Content-Type", "Content-MD5", "Content-Length", "Authorization", "x-oss-security-token"]
+    expose_headers  = ["ETag", "x-oss-request-id"]
+    max_age_seconds = 600
+  }
+
+  referer_config {
+    allow_empty = false
+    referers    = var.cors_origins
+  }
+}
+
+resource "alicloud_oss_bucket_public_access_block" "this" {
+  count               = 3
+  bucket              = local.buckets[count.index]
+  block_public_access = true
+}
+```
+
+exports 桶把 lifecycle_rule 换成 prefix=app/exports/ + expiration.days=7 + abort 3 天且不开启版本控制；
+backups 桶开版本控制、prefix=app/backups/、transitions 30 天 IA / 180 天 Archive、旧版本 30 天清理。

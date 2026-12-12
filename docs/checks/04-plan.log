@@ -321,8 +321,8 @@ Plan: 8 to add, 0 to change, 0 to destroy.
 Warning: Argument is deprecated
 
   with module.oss.alicloud_oss_bucket.media,
-  on ..\..\modules\oss\main.tf line 25, in resource "alicloud_oss_bucket" "media":
-  25:   acl           = "private"
+  on ..\..\modules\oss\main.tf line 22, in resource "alicloud_oss_bucket" "media":
+  22:   acl           = "private"
 
 Field 'acl' has been deprecated since provider version 1.220.0. New resource
 'alicloud_oss_bucket_acl' instead.

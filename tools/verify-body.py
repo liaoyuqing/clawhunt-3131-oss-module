@@ -53,12 +53,14 @@ def main():
 
     # 3. 证据串必须逐字出现在对应日志里
     checks = ROOT / 'docs/checks'
-    ac1 = (checks / 'ac1-anonymous-403.log').read_text(encoding='utf-8')
+    ac1 = (checks / 'ac1-anonymous-403-all.log').read_text(encoding='utf-8')
     ac3 = (checks / 'ac3-access-denied.log').read_text(encoding='utf-8')
     ac4 = (checks / 'ac4-drop-marker.log').read_text(encoding='utf-8')
     ass = (checks / '06-plan-assert.log').read_text(encoding='utf-8')
     plan = (checks / '20-plan-prefix.txt').read_text(encoding='utf-8')
-    need('6B1C5AB829E31A3635078926' in body and '6B1C5AB829E31A3635078926' in ac1, 'AC1-requestid-in-log')
+    ids = ['6B1CEBFA51A02B32327732A1', '6B1CEBFBBE40FC373122CC93', '6B1CEBFCC0627D31395696A8']
+    for i in ids:
+        need(i in body and i in ac1, 'AC1-requestid-in-log: ' + i)
     for rid in ['6B1C6707D888493233AB2D0A', '6B1C6708BE40FC30356F1816']:
         need(rid in body and rid in ac3, 'AC3-requestid-in-log: ' + rid)
     need('7ADBF85100CF10684E99C2DD2FEB0569' in body and '7ADBF85100CF10684E99C2DD2FEB0569' in ac3, 'AC3-etag-in-log')
