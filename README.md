@@ -149,7 +149,7 @@ ossutil cp ./report-restored.pdf oss://clawhunt-prod-media/app/media/report.pdf 
 | --- | --- | --- |
 | AC1 匿名访问返回 403 | `scripts/verify-oss-ac.sh` 的 AC1 段，或 `docs/ac-evidence.md` 的 curl 命令 | `http_status=403`，同时记录 AccessDenied 的 XML 正文 |
 | AC2 plan 里 exports 为 7 天过期 | `terraform plan -out t.plan` → `show -json` → `scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json` | `40 assertions, 0 failed` / `OFFLINE_CHECK_OK`，EXIT=0 |
-| AC3 越权前缀与删备份被拒 | 脚本 AC3 段（AssumeRole 换 STS 后写入 `other/` 前缀、删除 backups 对象） | 两条日志都出现 `AccessDenied`，且授权前缀内的写入仍成功 |
+| AC3 越权前缀与删备份被拒 | 脚本 AC3 段（临时 RAM 用户 + 受限 AK 代替 STS，写入 `other/` 前缀、删除 backups 对象） | 两条日志都出现 `AccessDenied`，且授权前缀内的写入仍成功 |
 | AC4 恢复上一版本 | 云端实测：临时 RAM 用户删除 delete marker，对象回到上一版；离线校验验证版本控制/历史版本前置 | 日志 `docs/checks/ac4-drop-marker.log`：HTTP 204、`DROP_MARKER_OK`、sha256 一致 |
 
 ## 本次云端实测（2026-12-12，cn-chengdu）

@@ -1,7 +1,6 @@
 # 本地校验日志
 
-这些文件全部由 `scripts/run-local-checks.ps1` 真实执行后写入，格式统一为「命令行 + 原始输出 + EXIT」。
-没有任何一条是手写或事后补的；重跑脚本会原地覆盖。
+01–12 与 09/10 由 `scripts/run-local-checks.ps1` 或其中的命令真实执行后写入；13/16 为专项核对日志，命令见文件头。格式统一为「命令行 + 原始输出 + EXIT」，重跑脚本会原地覆盖。
 
 | 文件 | 命令 | 本次 EXIT |
 | --- | --- | --- |
@@ -18,7 +17,7 @@
 | `11-module-standalone.log` | `terraform fmt -check`、`modules/oss` 独立 `init -backend=false` + `validate` | 0/0/0 |
 | `12-offline-check.log` | `scripts/offline-check.py` 对真实 plan 的 40 项断言、fmt、模块 validate、plan 11 to add | 0（全条） |
 | `ac2-plan-lifecycle.log` | `terraform plan` → `show -json` → `offline-check.py` | 0 |
-| `13-build-appendix.log` | v17 正文附录字符与仓库文件核对 | 0 |
+| `13-build-appendix.log` | v17 正文附录 A/B/C 字符与实际文件核对（CHARS=9936） | 0 |
 | `16-appendix-selftest.log` | `tools/check-appendix.py` 抽取正文附录 C、`py_compile`、fixture 实跑 | 0（`APPENDIX_CHECK_OK`） |
 | `provider-schema-oss.json` | `terraform providers schema -json` 里与本模块相关的资源片段 | 0 |
 

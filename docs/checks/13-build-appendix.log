@@ -6,3 +6,4 @@ APPENDIX_A_CHARS=4469  # main.tf + ram.tf（去注释/空行，语义不变；ba
 APPENDIX_B_CHARS=448   # policies/oss-app-policy.json 单行，JSON 与仓库文件等价
 APPENDIX_C_CHARS=2510  # scripts/offline-check.py 全文，与仓库文件逐字一致
 OFFLINE_ASSERTIONS=40
+EXIT=0
