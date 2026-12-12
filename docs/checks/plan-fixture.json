@@ -1927,6 +1927,18 @@
   },
   "relevant_attributes": [
     {
+      "resource": "module.oss.alicloud_ram_policy.oss_app",
+      "attribute": [
+        "policy_name"
+      ]
+    },
+    {
+      "resource": "module.oss.alicloud_ram_policy.oss_app",
+      "attribute": [
+        "policy_document"
+      ]
+    },
+    {
       "resource": "module.oss.alicloud_oss_bucket.media",
       "attribute": [
         "bucket"
@@ -1942,18 +1954,6 @@
       "resource": "module.oss.alicloud_oss_bucket.backups",
       "attribute": [
         "bucket"
-      ]
-    },
-    {
-      "resource": "module.oss.alicloud_ram_policy.oss_app",
-      "attribute": [
-        "policy_name"
-      ]
-    },
-    {
-      "resource": "module.oss.alicloud_ram_policy.oss_app",
-      "attribute": [
-        "policy_document"
       ]
     }
   ],
@@ -1995,7 +1995,7 @@
       ]
     }
   ],
-  "timestamp": "2026-12-12T05:55:45Z",
+  "timestamp": "2026-12-12T06:16:54Z",
   "applyable": true,
   "complete": true,
   "errored": false

@@ -13,7 +13,7 @@
 | modules/oss/variables.tf | prefix / env / kms_key_id / cors_origins / app_role_name，五个变量均无默认值 |
 | modules/oss/outputs.tf | 桶名、对象前缀、策略名与策略正文 |
 | envs/dev/ | provider ~>2.3（实测 2.3.0）、模块接线、terraform.tfvars 示例 |
-| policies/oss-app-policy.json | 策略模板（prefix/env 占位），由断言 12 校验其渲染结果与 plan 完全一致 |
+| policies/oss-app-policy.json | 策略模板（prefix/env 由 plan 渲染），由断言 12 校验其渲染结果与 plan 完全一致 |
 | docs/lifecycle-rules.md | 生命周期规则表：桶、前缀、天数、语义 |
 | scripts/offline-check.py | 12 条 plan/policy 断言，另含 --self-test（固定 fixture 跑同一套断言） |
 | scripts/extract-ac2.py / restore-version.py / verify-oss-ac.sh | AC2 抽取、AC4 恢复、云端 AC1/3/4 取证 |
@@ -22,7 +22,7 @@
 ## 二、设计与资源
 
 三个桶全部 acl=private，默认 SSE-KMS（algorithm=KMS，kms_master_key_id=var.kms_key_id），各挂一份
-referer_config（allow_empty=false，referers 由 var.cors_origins 逐个转成 https://host/*），
+referer_config（allow_empty=false，referers 直接取 var.cors_origins 原值，不二次拼 scheme），
 并各由一条 alicloud_oss_bucket_public_access_block 阻止公共访问（provider 2.3.0 没有桶内字段）。
 
 | 桶 | 用途 | 版本控制 | lifecycle_rule | 作用范围 |
@@ -117,7 +117,7 @@ sha256=b8063cfdb09e9e864e2c11d81154350d04ee3d5784d636261771e4767dd45d9e，与 v1
 ## 五、已知边界
 
 - 不建 KMS 密钥、不建 RAM 角色：kms_key_id 与 app_role_name 由账号侧提供，模块只引用。
-- 禁空 Referer 后，不带 Referer 的请求（服务端 SDK、签名 URL）会被防盗链拒绝；服务端写入需显式带 Referer 头，示例见 README「跨域与防盗链」。
+- 防盗链在鉴权之前生效：不带 Referer 或 Referer 不在白名单的请求（服务端 SDK、预签名 URL 的脚本调用）返回 403 AccessDenied，与 RAM 越权同码；服务端需显式带 Referer 头（README 给了 oss2 示例）。模块不为任何桶开空 Referer 例外，否则「禁止空 Referer」验收不成立。
 - 转 Archive 后读取需先 Restore；低频/归档有最短存储期，30/180 天取值已满足。
 - 云端 AC1/AC3/AC4 需真实账号执行；本地链只覆盖 plan 与脚本逻辑。
 - 本次没有在客户账号里 apply（交付方无客户凭据）：验收在独立验证桶上按模块同样的桶配置完成，

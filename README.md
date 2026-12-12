@@ -104,15 +104,22 @@ backups 前缀可写可读、不可删：应用角色有 `PutObject`/`GetObject`
 三个桶共用一条 CORS 规则：`allowed_origins = var.cors_origins`、`allowed_methods = [GET, PUT, HEAD]`、
 `allowed_headers` 只放直传必需头，`expose_headers` 只放 ETag 与 x-oss-request-id，`max_age_seconds = 600`。
 三个桶各自内联一份 `referer_config`（provider 2.3.0 的桶级块，字段为 `allow_empty` / `referers`，不存在独立的 referer 资源）：
-`referers` 由 `cors_origins` 逐个转成 `https://host/*`，`allow_empty = false` 禁止空 Referer。
-浏览器直传/下载由 CORS 放行同一批源；服务端 SDK 与签名 URL 不带 Referer 时会被防盗链拒绝，
-因此服务端调用必须在请求头里补 `Referer`（取值与 `cors_origins` 之一匹配），示例：
+`referers` 直接取 `var.cors_origins` 的原始值（变量校验已保证是 `https://host` 或 `https://host/*`，不再二次拼前缀），
+`allow_empty = false` 禁止空 Referer。CORS 用同一份来源列表，浏览器直传/下载因此天然通过。
+
+防盗链对服务端同样生效：OSS 的 Referer 校验在鉴权之前，请求没带 Referer 或 Referer 不在白名单时，
+返回 `403 AccessDenied`（与 RAM 越权同一个错误码，排查时先看是不是少了 Referer 头）。
+服务端写入/下载要显式补头，值取 `cors_origins` 里任意一条（去掉 `/*`）：
+
 ```python
 import oss2
 bucket.put_object("app/backups/db-2026-12-12.sql", data,
                   headers={"Referer": "https://app.example.com/"})
 ```
-这也是禁止空 Referer 后的既定代价：客户端显式声明来源，服务端不为备份桶单开例外。
+
+预签名 URL 也一样：浏览器打开时自动带 Referer，脚本/服务端用 `requests.get(url, headers={"Referer": ...})` 打开；
+不带 Referer 的客户端只能改走带 RAM 授权的直连（同样要带 Referer），模块不为任何桶开空 Referer 例外——
+需求的验收项就是「禁止空 Referer」，开了例外等于验收不成立。
 
 ## 恢复被误删或误覆盖的对象
 
