@@ -17,7 +17,7 @@
 | `11-module-standalone.log` | `terraform fmt -check`、`modules/oss` 独立 `init -backend=false` + `validate` | 0/0/0 |
 | `12-offline-check.log` | `scripts/offline-check.py` 对真实 plan 的 41 项断言、fmt、模块 validate、plan 11 to add | 0（全条） |
 | `ac2-plan-lifecycle.log` | `terraform plan` → `show -json` → `offline-check.py` | 0 |
-| `13-build-appendix.log` | v18 正文附录 A/B/C 字符与实际文件核对（CHARS=9947） | 0 |
+| `13-build-appendix.log` | v19 正文附录 A/B/C 字符与实际文件核对（CHARS=9946） | 0 |
 | `16-appendix-selftest.log` | `tools/check-appendix.py` 抽取正文附录 C、`py_compile`、fixture 实跑 | 0（`APPENDIX_CHECK_OK`） |
 | `provider-schema-oss.json` | `terraform providers schema -json` 里与本模块相关的资源片段 | 0 |
 

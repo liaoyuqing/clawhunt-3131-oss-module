@@ -1,4 +1,4 @@
-# #3131 v18 离线校验（2026-12-12）
+# #3131 v19 离线校验（2026-12-12）
 # terraform 1.17.3；provider aliyun/alicloud 2.3.0（filesystem mirror）
 # cors_origins = ["https://app.example.com/*","https://www.example.com/*"]
 
@@ -29,6 +29,6 @@ AC2_ASSERT_EXPORTS_7D=PASS
 AC2_EXIT=0
 
 # delivery-lint
-字符数: 9947；行数: 247；AC 记号 4；assets 2；风险项 无
+字符数: 9946；行数: 248；AC 记号 4；assets 2；风险项 无
 LINT_EXIT=0
 SELFTEST_EXITS fmt=0 validate=0 plan=0 show=0 offline=0 fixture=0 appendix=0 ac2=0 lint=0
