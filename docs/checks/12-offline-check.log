@@ -1,31 +1,30 @@
-# #3131 v14 离线校验（2026-12-12，计划口径）
+# #3131 v15 离线校验（2026-12-12）
 # terraform 1.17.3；provider aliyun/alicloud 2.3.0（filesystem mirror）
 
-# 1) terraform fmt -check -recursive
 FMT_EXIT=0
-
-# 2) terraform -chdir=modules/oss init -backend=false / validate -no-color
-# Warning: acl deprecated (provider 1.220+)
-INIT_EXIT=0
 VALIDATE_EXIT=0
-
-# 3) terraform -chdir=envs/dev plan -input=false -no-color -out t.plan
 Plan: 11 to add, 0 to change, 0 to destroy.
 PLAN_EXIT=0
-
-# 4) terraform -chdir=envs/dev show -json t.plan > envs/dev/plan.json
 SHOW_EXIT=0
 
-# 5) python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json
+# 真实 plan.json
 40 assertions, 0 failed
 OFFLINE_CHECK_OK
 OFFLINE_EXIT=0
 
-# 6) python -X dev scripts/offline-check.py docs/checks/plan-fixture.json policies/oss-app-policy.json
+# 固定 fixture
 40 assertions, 0 failed
 OFFLINE_CHECK_OK
-OFFLINE_DEV_EXIT=0
+FIXTURE_EXIT=0
 
-# 7) delivery-lint --assets assets.json --require-github-url
-字符数: 9949；AC 记号 4；assets 2；风险项 无
+# python -X dev 真实 plan
+40 assertions, 0 failed
+OFFLINE_CHECK_OK
+DEV_EXIT=0
+
+AC2_ASSERT_EXPORTS_7D=PASS
+AC2_EXIT=0
+
+# delivery-lint
+字符数: 9917；AC 记号 4；assets 2；风险项 无
 LINT_EXIT=0

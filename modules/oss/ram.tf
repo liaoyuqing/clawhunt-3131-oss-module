@@ -13,16 +13,9 @@ locals {
         ]
       },
       {
-        Sid    = "BackupsReadAppendNoDelete"
-        Effect = "Allow"
-        Action = [
-          "oss:PutObject",
-          "oss:GetObject",
-          "oss:InitiateMultipartUpload",
-          "oss:UploadPart",
-          "oss:CompleteMultipartUpload",
-          "oss:ListMultipartUploadParts",
-        ]
+        Sid      = "BackupsReadAppendNoDelete"
+        Effect   = "Allow"
+        Action   = ["oss:PutObject", "oss:GetObject"]
         Resource = ["acs:oss:*:*:${local.bucket_backups}/${local.app_prefix}/backups/*"]
       },
     ]

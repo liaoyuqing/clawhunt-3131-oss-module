@@ -88,11 +88,11 @@ backups 规则为桶级，覆盖全部对象；写入约定仍是 `app/backups/`
 | --- | --- | --- |
 | `clawhunt-<env>-media/app/media/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
 | `clawhunt-<env>-exports/app/exports/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
-| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject`、`oss:GetObject`、`InitiateMultipartUpload`、`UploadPart`、`CompleteMultipartUpload`、`ListMultipartUploadParts` | —（策略不含任何删除动作） |
+| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject`、`oss:GetObject` | —（策略不含任何删除动作） |
 
 `backups` 策略是纯 Allow：没有 `DeleteObject`、`DeleteMultipleObjects`、`AbortMultipartUpload`，也没有显式 Deny。
 删除保护由版本控制 + 180 天转 Archive 提供：即使应用误删，对象只多一个 delete marker，旧版本仍在；
-backups 前缀可读可追加写、不可删：`GetObject` 用于校验与恢复读取，删除动作一个都没授。
+backups 前缀可读可写、不可删：`GetObject` 用于校验与恢复读取，删除动作一个都没授。
 没有授予任何桶级管理动作（列桶、改 ACL、改策略、配置生命周期），这些只能由管理员在控制台或本模块里做。
 渲染后的策略 JSON 见 `policies/oss-app-policy.json`，`terraform output oss_policy_document` 也能拿到同一份内容。
 
