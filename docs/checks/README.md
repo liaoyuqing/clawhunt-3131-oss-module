@@ -24,6 +24,7 @@
 
 | 文件 | 内容 |
 | --- | --- |
+| `referer-semantics.log` | 防盗链只对匿名访问生效（官方文档原文）；签名 SDK 调用不受限，实测 200 |
 | `ac1-anonymous-403-all.log` | v29 三桶（media/exports/backups）匿名 GET 均 403 AccessDenied，ANON_ALL_403=PASS（2026-12-12 14:38） |
 | `ac1-anonymous-403.log` | 早期单桶（media）匿名 403 取证，RequestId 6B1C5AB829E31A3635078926 |
 | `ac3-access-denied.log` | 临时 RAM 用户 + 受限 AK：越权写 403、删 backups 403、授权前缀写 200 |

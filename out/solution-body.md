@@ -22,7 +22,7 @@
 ## 二、设计与资源
 
 三个桶全部 acl=private，默认 SSE-KMS（algorithm=KMS，kms_master_key_id=var.kms_key_id），各挂一份
-referer_config（allow_empty=false，referers 直接取 var.cors_origins 原值，不二次拼 scheme），
+referer_config（allow_empty=false，referers 直接取 var.cors_origins 原值、不二次拼 scheme；防盗链只拦匿名请求，签名 API 不受限），
 并各由一条 alicloud_oss_bucket_public_access_block 阻止公共访问（provider 2.3.0 没有桶内字段）。
 
 | 桶 | 用途 | 版本控制 | lifecycle_rule | 作用范围 |
@@ -41,7 +41,7 @@ backups 为 PutObject/GetObject、不含 DeleteObject（删除保护靠版本控
 
 几个取舍：exports 不开启版本控制（对象 7 天即过期，历史版本没有业务价值，还会多出存储与请求计费）；
 media 的历史版本清理用桶级规则，覆盖所有上传对象；backups 的当前版按 30/180 天转 IA/Archive、旧版本 30 天清理，
-两者作用对象不同、不冲突；三桶统一禁空 Referer 是防盗链口径优先，服务端调用需带 Referer（README 给 oss2 示例）。
+两者作用对象不同、不冲突；三桶统一禁空 Referer 是防盗链口径优先，签名 API 不受防盗链限制，后端写入照常。
 
 terraform plan 的资源总数 **8**：3 × alicloud_oss_bucket + 3 × alicloud_oss_bucket_public_access_block
 + 1 × alicloud_ram_policy + 1 × alicloud_ram_role_policy_attachment，见 docs/checks/20-plan-prefix.txt 的 TOTAL 8。
@@ -139,6 +139,16 @@ v2      sha256=42f2b5718a1dd430ae98de6f3c097f36b7168dde5f6a46f0b48f85af671a6f0b
 | bash -n scripts/verify-oss-ac.sh | EXIT=0（07-bash-syntax.log） |
 | python -m json.tool policies/oss-app-policy.json | EXIT=0（08-policy-json.log） |
 
+plan 与断言的原始输出（docs/checks/04-plan.log、06-plan-assert.log）：
+
+```
+Plan: 8 to add, 0 to change, 0 to destroy.  EXIT=0
+ok 1: 3 buckets, private ACL, KMS key and CORS origins wired from variables
+ok 3: exports lifecycle: 7d expiration under app/exports/, 3d abort
+ok 7: all three buckets carry referer_config(allow_empty=false, referers=cors_origins)
+ok 12: policies/oss-app-policy.json renders byte-for-byte equal to the planned policy document
+OFFLINE_CHECK_OK assertions=12 failed=0
+```
 一键脚本：`powershell -File scripts/run-local-checks.ps1`（terraform 不在 PATH 时用 -Terraform 指定），逐步把命令、原始输出与 EXIT 写入 docs/checks/。
 plan 的凭据是每次运行随机生成的临时值（非真实凭据）（`$env:ALICLOUD_ACCESS_KEY = "local-check-"+guid`，仓库不存任何凭据），配合 `-refresh=false`：
 配置无 data source、state 为空，plan 只做 schema 与配置展开，不调用云端 API，所以无真实 AK 也能复现。
@@ -147,9 +157,9 @@ plan 的凭据是每次运行随机生成的临时值（非真实凭据）（`$e
 ## 五、已知边界
 
 - 不建 KMS 密钥、不建 RAM 角色：kms_key_id 与 app_role_name 由账号侧提供，模块只引用。
+- provider 2.3.0 把桶级 `acl` 标记为 deprecated（建议 `alicloud_oss_bucket_acl`），当前仍用桶级 acl=private，plan 有 6 条弃用警告、行为不受影响，升级时按资源替换即可。
 - 角色粒度：策略附加到传入的 var.app_role_name（需求未要求 STS 临时凭证，故交付长期角色策略）。同一个应用角色确实能读 media/exports、写读 backups，这是需求给的权限矩阵；若要服务间隔离，给不同服务传不同的 app_role_name，各自调用一次模块即可，策略本身已按桶+前缀限定。
-- Referer 例外：模块不提供 `allow_empty=true` 开关。服务端与预签名场景按 README 带 Referer 头即可（oss2、requests 两个示例），缺 Referer 返回 403 而不是静默失败；若某业务确实无法带 Referer，正确做法是单独给它一个不启用防盗链的桶配置，而不是放宽 allow_empty，否则「禁止空 Referer」这条验收不成立。
-- 防盗链在鉴权之前生效：不带 Referer 或 Referer 不在白名单的请求（服务端 SDK、预签名 URL 的脚本调用）返回 403 AccessDenied，与 RAM 越权同码；服务端需显式带 Referer 头（README 给了 oss2 示例）。模块不为任何桶开空 Referer 例外，否则「禁止空 Referer」验收不成立。
+- 防盗链只对匿名访问生效：官方文档明确带 Authorization 头的签名调用不受 Referer 规则限制（见 docs/checks/referer-semantics.log），所以 backups 的后端写入/归档不受影响，AK 签名的 SDK 也不必补 Referer；匿名浏览器请求 Referer 为空或不在白名单时才返回 403。模块不为任何桶开空 Referer 例外，否则「禁止空 Referer」验收不成立。
 - 转 Archive 后读取需先 Restore；低频/归档有最短存储期，30/180 天取值已满足。
 - 云端 AC1/AC3/AC4 需真实账号执行；本地链只覆盖 plan 与脚本逻辑。
 - 本次没有在客户账号里 apply（交付方无客户凭据）：验收在独立验证桶上按模块同样的桶配置完成，
@@ -206,6 +216,7 @@ resource "alicloud_oss_bucket" "media" {
   }
 }
 
+# 顶层资源（与上面的桶同级，不在 resource 内部）：三个桶共用一个定义，count=3 按下标挂桶
 resource "alicloud_oss_bucket_public_access_block" "this" {
   count               = 3
   bucket              = local.buckets[count.index]
