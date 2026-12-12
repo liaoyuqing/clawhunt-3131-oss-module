@@ -28,8 +28,11 @@ if (-not (Get-Command $Terraform -ErrorAction SilentlyContinue)) {
 
 function Invoke-Logged {
   param([string]$LogName, [string]$CommandLine, [scriptblock]$Body)
+  $old = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
   $out = & $Body 2>&1 | Out-String
   $code = $LASTEXITCODE
+  $ErrorActionPreference = $old
   $text = @("# command: $CommandLine", $out.TrimEnd(), "EXIT=$code") -join "`n"
   Set-Content -Path (Join-Path $checks $LogName) -Value $text -Encoding utf8
   Write-Host "[$LogName] EXIT=$code"
