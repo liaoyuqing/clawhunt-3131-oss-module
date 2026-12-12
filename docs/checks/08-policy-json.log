@@ -11,22 +11,18 @@
                 "oss:DeleteObject"
             ],
             "Resource": [
-                "acs:oss:*:*:clawhunt-prod-media/app/media/*",
-                "acs:oss:*:*:clawhunt-prod-exports/app/exports/*"
+                "acs:oss:*:*:${prefix}-${env}-media/app/media/*",
+                "acs:oss:*:*:${prefix}-${env}-exports/app/exports/*"
             ]
         },
         {
             "Sid": "BackupsWriteOnly",
             "Effect": "Allow",
             "Action": [
-                "oss:PutObject",
-                "oss:InitiateMultipartUpload",
-                "oss:UploadPart",
-                "oss:CompleteMultipartUpload",
-                "oss:ListMultipartUploadParts"
+                "oss:PutObject"
             ],
             "Resource": [
-                "acs:oss:*:*:clawhunt-prod-backups/app/backups/*"
+                "acs:oss:*:*:${prefix}-${env}-backups/app/backups/*"
             ]
         }
     ]

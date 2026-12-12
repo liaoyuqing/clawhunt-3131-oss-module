@@ -17,8 +17,9 @@
 | `11-module-standalone.log` | `terraform fmt -check`、`modules/oss` 独立 `init -backend=false` + `validate` | 0/0/0 |
 | `12-offline-check.log` | `scripts/offline-check.py` 对真实 plan 的 41 项断言、fmt、模块 validate、plan 11 to add | 0（全条） |
 | `ac2-plan-lifecycle.log` | `terraform plan` → `show -json` → `offline-check.py` | 0 |
-| `13-build-appendix.log` | v19 正文附录 A/B/C 字符与实际文件核对（CHARS=9946） | 0 |
-| `16-appendix-selftest.log` | `tools/check-appendix.py` 抽取正文附录 C、`py_compile`、fixture 实跑 | 0（`APPENDIX_CHECK_OK`） |
+| `13-build-appendix.log` | v20 正文附录 A/B/C 字符与实际文件核对（CHARS=9931） | 0 |
+| `16-appendix-selftest.log` | `tools/check-appendix.py` 抽取正文附录 C、`py_compile`、真实 plan 实跑 | 0（`APPENDIX_CHECK_OK`） |
+| `14-appendix-a-validate.log` | 抽取正文附录 A 为单模块后 `fmt -check` + `init -backend=false` + `validate` | 0/0/0 |
 | `provider-schema-oss.json` | `terraform providers schema -json` 里与本模块相关的资源片段 | 0 |
 
 重跑方式：`pwsh -NoProfile -File scripts/run-local-checks.ps1`（在 `app` 目录下；terraform 不在 PATH 时脚本自动使用工作区便携版）。上一次重跑 2026-12-12，8 步全部 EXIT=0；另附 AC2 专项与脚本冒烟日志。

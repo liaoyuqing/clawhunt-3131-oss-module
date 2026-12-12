@@ -1,4 +1,4 @@
-# command: python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json
+﻿# command: python scripts/offline-check.py plan.json policies/oss-app-policy.json
 41 assertions, 0 failed
 OFFLINE_CHECK_OK
 EXIT=0

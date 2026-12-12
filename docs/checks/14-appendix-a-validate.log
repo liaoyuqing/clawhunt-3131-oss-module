@@ -1,0 +1,9 @@
+# 附录 A 抽取为单模块后 validate（2026-12-12）
+# 解压正文附录 A 到临时目录 main.tf（LF）；terraform 1.17.3，provider aliyun/alicloud 2.3.0
+terraform fmt -check
+FMT=0
+terraform init -backend=false
+INIT=0
+terraform validate -no-color
+Success! The configuration is valid, but there were some validation warnings
+VAL=0

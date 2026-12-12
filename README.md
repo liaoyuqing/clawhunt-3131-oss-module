@@ -95,7 +95,7 @@ backups 规则为桶级，覆盖全部对象；写入约定仍是 `app/backups/`
 删除保护由版本控制 + 180 天转 Archive 提供：即使应用误删，对象只多一个 delete marker，旧版本仍在；
 backups 前缀只写、不可读不可删：读取由运维角色另授，应用角色没有 `GetObject`/`DeleteObject`。
 没有授予任何桶级管理动作（列桶、改 ACL、改策略、配置生命周期），这些只能由管理员在控制台或本模块里做。
-渲染后的策略 JSON 见 `policies/oss-app-policy.json`，`terraform output oss_policy_document` 也能拿到同一份内容。
+`policies/oss-app-policy.json` 是模板（`${prefix}`/`${env}` 占位）；envs/dev 调用模块后由 `local` + `jsonencode` 生成实际 JSON，占位符替换后与 `terraform output oss_policy_document` 逐条一致，`offline-check.py` 会对替换结果做比对。
 
 ## 跨域与防盗链
 
