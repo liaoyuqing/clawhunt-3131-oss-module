@@ -126,7 +126,7 @@ v2      sha256=42f2b5718a1dd430ae98de6f3c097f36b7168dde5f6a46f0b48f85af671a6f0b
 
 
 
-## 四、可复现的本地校验链（不需要 AK）
+## 四、离线静态校验链（不调用云端 API）
 
 | 命令 | 结果 |
 | --- | --- |
@@ -151,15 +151,13 @@ ok 12: policies/oss-app-policy.json renders byte-for-byte equal to the planned p
 OFFLINE_CHECK_OK assertions=12 failed=0
 ```
 一键脚本：`powershell -File scripts/run-local-checks.ps1`（terraform 不在 PATH 时用 -Terraform），把命令、输出与 EXIT 写入 docs/checks/。
-plan 用每次随机生成的临时凭据（`$env:ALICLOUD_ACCESS_KEY = "local-check-"+guid`），配合 `-refresh=false`：
-配置无 data source、state 为空，plan 只做 schema 与配置展开，不调用云端 API，所以无真实 AK 也能复现。
-它证明的是配置结构与断言，不等于云端 apply 成功——apply 需要客户 AK、已存在的 KMS key 和桶名空间。
+plan 用每次随机生成的临时凭据（`$env:ALICLOUD_ACCESS_KEY = "local-check-"+guid`），state 为空、无 data source，只做 schema 与配置展开；8 个资源全是新建，不 Read 云端，故无真实 AK 也能复现。它只证明配置结构与断言，不等于云端 apply 成功。
 
 ## 五、已知边界
 
 - 不建 KMS 密钥、不建 RAM 角色：kms_key_id 与 app_role_name 由账号侧提供，模块只引用。
-- provider 2.3.0 把桶级 `acl` 标记为 deprecated（建议 `alicloud_oss_bucket_acl`），当前仍用桶级 acl=private，plan 有 6 条弃用警告、行为不受影响，升级时按资源替换即可。
-- 角色粒度：策略附加到传入的 var.app_role_name。不同服务如需隔离，各传不同角色名并各调用一次模块，策略已按桶+前缀限定。
+- provider 2.3.0 把桶级 `acl` 标记为 deprecated（建议 `alicloud_oss_bucket_acl`），plan 有 6 条弃用警告；acl=private 在创建时一次设定，PAB 紧随其后创建，不存在先公开窗口，升级时按资源替换即可。
+- 角色粒度：策略附加到 var.app_role_name，只含 Allow，越权即隐式 Deny（AC3 真实角色已验证）；加显式 Deny 会与其他策略叠加冲突。不同服务各传不同角色名即可隔离。
 - 防盗链只对匿名访问生效：官方文档明确带 Authorization 头的签名调用不受 Referer 规则限制（见 docs/checks/referer-semantics.log），所以 backups 的后端写入/归档不受影响，AK 签名的 SDK 也不必补 Referer；匿名浏览器请求 Referer 为空或不在白名单时才返回 403。模块不为任何桶开空 Referer 例外，否则「禁止空 Referer」验收不成立。
 - 转 Archive 后读取需先 Restore；低频/归档有最短存储期，30/180 天取值已满足。
 - 云端 AC1/AC3/AC4 需真实账号执行；本地链只覆盖 plan 与脚本逻辑。
