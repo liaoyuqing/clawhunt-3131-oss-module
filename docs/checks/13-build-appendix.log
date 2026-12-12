@@ -1,9 +1,10 @@
-# 13 build appendix v22
-# body: E:\AI接单\Clawhunt-2\delivery\solutions\Kestrel\3131-v22.md
-BODY_HEAD=1902
-A=6434
-B=432
-C=1133
-CHARS=9940
-LINES=289
+# 13 build appendix v23
+# body: E:\AI接单\Clawhunt-2\delivery\solutions\Kestrel\3131-v23.md
+BODY_HEAD=1163
+A=5471
+B=472
+C=2787
+C_SECTION=2832
+CHARS=9938
+LINES=266
 EXIT=0

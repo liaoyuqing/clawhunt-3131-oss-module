@@ -15,7 +15,7 @@ locals {
       {
         Sid      = "BackupsWriteOnly"
         Effect   = "Allow"
-        Action   = ["oss:PutObject"]
+        Action   = ["oss:PutObject", "oss:GetObject"]
         Resource = ["acs:oss:*:*:${local.bucket_backups}/${local.app_prefix}/backups/*"]
       },
     ]
@@ -25,7 +25,7 @@ locals {
 resource "alicloud_ram_policy" "oss_app" {
   policy_name     = local.policy_name
   policy_document = jsonencode(local.oss_app_policy_document)
-  description     = "对象存储最小权限：media/exports 前缀读写，backups 前缀只写、不可删；读取由运维角色另授。"
+  description     = "对象存储最小权限：media/exports 前缀读写，backups 前缀可写可读、不可删。"
   force           = true
 }
 

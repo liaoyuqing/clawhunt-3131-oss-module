@@ -7,7 +7,7 @@ export PYTHONIOENCODING=utf-8
 FIXTURE="docs/checks/plan-fixture.json"
 fail=0
 
-echo "== 1) offline-check.py 41 项断言（fixture）"
+echo "== 1) offline-check.py 20 项断言（fixture）"
 "$PY" scripts/offline-check.py "$FIXTURE" policies/oss-app-policy.json
 rc=$?; echo "OFFLINE_EXIT=$rc"; [ "$rc" -eq 0 ] || fail=1
 

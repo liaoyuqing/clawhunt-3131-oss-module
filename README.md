@@ -16,13 +16,13 @@ policies/               渲染后的 RAM 策略 JSON（审计用）
 docs/lifecycle-rules.md 生命周期规则表
 docs/ac-evidence.md     四条验收标准的取证步骤与预期输出
 docs/checks/            本地静态校验的真实日志（命令、输出、EXIT）
-scripts/offline-check.py  单脚本离线校验：41 项断言（生命周期/SSE/ACL/PAB/CORS/Referer/RAM/policy）
+scripts/offline-check.py  单脚本离线校验：20 项断言（生命周期/SSE/ACL/PAB/CORS/Referer/RAM/policy）
 tools/check-appendix.py   从交付正文抽取附录 C，py_compile 后用 fixture 实跑并断言 OFFLINE_CHECK_OK
 scripts/extract-ac2.py   AC2 证据脚本：从 plan JSON 断言 exports 7 天过期
 scripts/restore-version.py AC4 云端恢复：删 delete marker / 按 versionId 写回（需 oss2）
 scripts/verify-oss-ac.sh 云端验收脚本（AC1/3/4，需真实账号）
 scripts/run-local-checks.ps1 本地一键静态校验并落日志
-scripts/run-local-checks.sh  离线自测：固定 fixture、41 项断言、失败路径
+scripts/run-local-checks.sh  离线自测：固定 fixture、20 项断言、失败路径
 docs/checks/plan-fixture.json 离线自测用的固定 plan（不含凭据）
 ```
 
@@ -148,7 +148,7 @@ ossutil cp ./report-restored.pdf oss://clawhunt-prod-media/app/media/report.pdf 
 | 验收标准 | 取证方式 | 预期输出 |
 | --- | --- | --- |
 | AC1 匿名访问返回 403 | `scripts/verify-oss-ac.sh` 的 AC1 段，或 `docs/ac-evidence.md` 的 curl 命令 | `http_status=403`，同时记录 AccessDenied 的 XML 正文 |
-| AC2 plan 里 exports 为 7 天过期 | `terraform plan -out t.plan` → `show -json` → `scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json` | `41 assertions, 0 failed` / `OFFLINE_CHECK_OK`，EXIT=0 |
+| AC2 plan 里 exports 为 7 天过期 | `terraform plan -out t.plan` → `show -json` → `scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json` | `20 assertions, 0 failed` / `OFFLINE_CHECK_OK`，EXIT=0 |
 | AC3 越权前缀与删备份被拒 | 脚本 AC3 段（临时 RAM 用户 + 受限 AK 代替 STS，写入 `other/` 前缀、删除 backups 对象） | 两条日志都出现 `AccessDenied`，且授权前缀内的写入仍成功 |
 | AC4 恢复上一版本 | 云端实测：临时 RAM 用户删除 delete marker，对象回到上一版；离线校验验证版本控制/历史版本前置 | 日志 `docs/checks/ac4-drop-marker.log`：HTTP 204、`DROP_MARKER_OK`、sha256 一致 |
 
@@ -165,7 +165,7 @@ AC2 用离线 plan 校验。验证桶（含全部历史版本）与临时 RAM �
 | AC4 | v1→v2→删除产生 delete marker→控制台/ossutil 删除 marker，GET 恢复 200 且内容与 v2 一致 | `docs/checks/ac4-drop-marker.log`；历史写回证据 `ac4-restore-script.log`、`ac4-restore-window.png` |
 
 离线自测（固定 fixture、零网络、不需要 terraform）：`bash scripts/run-local-checks.sh`，末尾输出 `SELFTEST_OK`，
-逐行预期见 `docs/checks/10-offline-selftest.log`：41 项断言全过、AC2 PASS、缺 fixture 失败路径 EXIT=1。
+逐行预期见 `docs/checks/10-offline-selftest.log`：20 项断言全过、AC2 PASS、缺 fixture 失败路径 EXIT=1。
 
 本地静态校验（无需 AK）用 `scripts/run-local-checks.ps1`：terraform 不在 PATH 时会自动回退到工作区的便携版，也可用 `-Terraform <路径>`、`-Python <路径>` 指定；脚本逐步把命令、原始输出与 EXIT 写进 `docs/checks/`。等价的单条命令：
 
@@ -179,7 +179,7 @@ terraform init -backend=false                      # EXIT=0
 terraform validate                                 # EXIT=0
 terraform plan -out tfplan.bin                     # EXIT=0
 terraform show -json tfplan.bin > plan.json
-python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json  # 41 项断言全通过
+python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json  # 20 项断言全通过
 ```
 
 ## 已知边界

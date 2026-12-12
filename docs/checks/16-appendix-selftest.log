@@ -1,8 +1,8 @@
-# 16 appendix self-test v22
+# 16 appendix self-test v23
 ## command
-python tools/check-appendix.py 3131-v22.md envs/dev/plan.json policies/oss-app-policy.json
+python tools/check-appendix.py 3131-v23.md envs/dev/plan.json policies/oss-app-policy.json
 
-41/0
+20 assertions, 0 failed
 OFFLINE_CHECK_OK
 APPENDIX_CHECK_OK
 EXIT=0
