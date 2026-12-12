@@ -1,6 +1,6 @@
 # v16 正文附录核对（真实文件）
 BODY=E:/AI接单/Clawhunt-2/delivery/solutions/Kestrel/3131-v16.md
-CHARS=9847
+CHARS=9840
 LINES=250
 APPENDIX_A_CHARS=4439  # main.tf + ram.tf（去注释/空行，语义不变）
 APPENDIX_B_CHARS=473   # policies/oss-app-policy.json 单行，JSON 与仓库文件等价
