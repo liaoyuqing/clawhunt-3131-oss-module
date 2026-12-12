@@ -36,7 +36,7 @@ allowed_headers=[Content-Type,Content-MD5,Content-Length,Authorization,x-oss-sec
 expose_headers=[ETag,x-oss-request-id]、max_age_seconds=600。CORS 只决定浏览器能否跨域读取响应，不参与鉴权：匿名无签名请求仍 403（AC1 已证）。
 
 RAM 只授对象级动作，资源精确到 桶/前缀/*：media 与 exports 为 PutObject/GetObject/DeleteObject，
-backups 为 PutObject/GetObject、不含 DeleteObject（Get 用于恢复校验；删除保护靠版本控制 + 180 天转 Archive，误删只多一个 delete marker）。
+backups 为 PutObject/GetObject、不含 DeleteObject（Get 用于校验；删除保护靠版本控制 + 转 Archive）。
 策略以 Custom 类型附加到传入的 app_role_name；模块不建角色、不建 KMS 密钥。
 
 几个取舍：exports 不开启版本控制（对象 7 天即过期，历史版本无业务价值）；
@@ -79,7 +79,7 @@ python scripts/offline-check.py --plan envs/dev/plan.json --policy policies/oss-
 # OFFLINE_CHECK_OK assertions=12 failed=0  EXIT=0
 ```
 
-plan 事实：exports 的 lifecycle_rule[0].prefix=app/exports/、expiration.days=7、abort_multipart_upload.days=3。
+plan：exports prefix=app/exports/、expiration=7d、abort=3d。
 日志 docs/checks/ac2-plan-lifecycle.log、06-plan-assert.log。
 
 ### AC3 应用角色越权被拒
@@ -97,7 +97,7 @@ $ role DELETE backups app/backups/seed.bin -> HTTP 403 Code=AccessDenied Request
 $ role PUT media app/media/x.txt -> HTTP 200 ETag=5D41402ABC4B2A76B9719D911017C592
 ```
 
-前两条越权写/删被拒，第三条写授权前缀成功；取证后资源已删除。
+前两条越权写/删被拒，第三条写授权前缀成功；取证后资源已删除。策略判定与恢复语义另有离线模拟（scripts/offline-sim.py，4 个动作 + 2 条恢复路径）。
 
 ### AC4 按 README 恢复上一版本
 
@@ -124,7 +124,7 @@ v2      sha256=42f2b5718a1dd430ae98de6f3c097f36b7168dde5f6a46f0b48f85af671a6f0b
 
 ![AC4 恢复窗口](https://raw.githubusercontent.com/liaoyuqing/clawhunt-3131-oss-module/main/docs/checks/ac4-restore-window.png)
 
---version-id 写回见 ac4-restore-script.log（RESTORE_OK）。
+
 
 ## 四、可复现的本地校验链（不需要 AK）
 
@@ -135,6 +135,7 @@ v2      sha256=42f2b5718a1dd430ae98de6f3c097f36b7168dde5f6a46f0b48f85af671a6f0b
 | terraform plan -out tfplan.bin → terraform show -json | EXIT=0，8 个资源（04 / 05） |
 | python scripts/offline-check.py --plan envs/dev/plan.json --policy policies/oss-app-policy.json | 12 条断言全过，EXIT=0（06） |
 | python scripts/offline-check.py --self-test | SELFTEST_ASSERTIONS=12 SELFTEST_OK（09） |
+| python scripts/offline-sim.py | POLICY_SIM_OK cases=4、RESTORE_SIM_OK cases=2（21） |
 | python scripts/extract-ac2.py envs/dev/plan.json | AC2_ASSERT_EXPORTS_7D=PASS（ac2） |
 | bash -n scripts/verify-oss-ac.sh | EXIT=0（07-bash-syntax.log） |
 | python -m json.tool policies/oss-app-policy.json | EXIT=0（08-policy-json.log） |
@@ -215,7 +216,7 @@ resource "alicloud_oss_bucket" "media" {
   }
 }
 
-# 顶层资源（与上面的桶同级，不在 resource 内部）：三个桶共用一个定义，count=3 按下标挂桶
+# 三个桶共用的 PAB 定义（count=3）
 resource "alicloud_oss_bucket_public_access_block" "this" {
   count               = 3
   bucket              = local.buckets[count.index]

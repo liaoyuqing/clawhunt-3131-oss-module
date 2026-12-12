@@ -1,0 +1,9 @@
+﻿POLICY_CASE oss:PutObject x.txt -> DENY expected=DENY PASS
+POLICY_CASE oss:DeleteObject seed.bin -> DENY expected=DENY PASS
+POLICY_CASE oss:PutObject x.txt -> ALLOW expected=ALLOW PASS
+POLICY_CASE oss:GetObject db.tar -> ALLOW expected=ALLOW PASS
+POLICY_SIM_OK cases=4 failed=0
+RESTORE_CASE drop-delete-marker -> current=bb expected=bb PASS
+RESTORE_CASE restore-by-version-id -> current=aa expected=aa PASS
+RESTORE_SIM_OK cases=2 failed=0
+OFFLINE_SIM_OK

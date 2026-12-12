@@ -18,6 +18,7 @@
 | `08-policy-json.log` | `python -m json.tool policies/oss-app-policy.json` | 0 |
 | `09-self-test.log` | `python scripts/offline-check.py --self-test`（fixture 跑完整 check()） | 0（12 条断言 + SELFTEST_OK） |
 | `20-plan-prefix.txt` | `python tools/plan-summary.py`：资源总数、各桶 prefix/expiration/referer_allow_empty | 0（TOTAL 8） |
+| `21-offline-sim.log` | `python scripts/offline-sim.py`：4 个策略动作判定 + 2 条恢复路径模拟 | 0（OFFLINE_SIM_OK） |
 | `ac2-plan-lifecycle.log` | `python scripts/extract-ac2.py envs/dev/plan.json` | 0（AC2_ASSERT_EXPORTS_7D=PASS） |
 
 ## 云端取证（真实账号，2026-12-12，cn-chengdu）
