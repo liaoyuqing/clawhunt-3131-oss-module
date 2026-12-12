@@ -89,11 +89,11 @@ backups 规则为桶级，覆盖全部对象；写入约定仍是 `app/backups/`
 | --- | --- | --- |
 | `clawhunt-<env>-media/app/media/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
 | `clawhunt-<env>-exports/app/exports/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
-| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject` | —（策略不含读取与删除动作） |
+| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject`, `oss:GetObject` | —（策略不含删除动作） |
 
 `backups` 策略是纯 Allow：没有 `DeleteObject`、`DeleteMultipleObjects`、`AbortMultipartUpload`，也没有显式 Deny。
 删除保护由版本控制 + 180 天转 Archive 提供：即使应用误删，对象只多一个 delete marker，旧版本仍在；
-backups 前缀只写、不可读不可删：读取由运维角色另授，应用角色没有 `GetObject`/`DeleteObject`。
+backups 前缀可写可读、不可删：应用角色有 `PutObject`/`GetObject`，没有 `DeleteObject`。
 没有授予任何桶级管理动作（列桶、改 ACL、改策略、配置生命周期），这些只能由管理员在控制台或本模块里做。
 `policies/oss-app-policy.json` 是模板（`${prefix}`/`${env}` 占位）；envs/dev 调用模块后由 `local` + `jsonencode` 生成实际 JSON，占位符替换后与 `terraform output oss_policy_document` 逐条一致，`offline-check.py` 会对替换结果做比对。
 
@@ -165,7 +165,7 @@ AC2 用离线 plan 校验。验证桶（含全部历史版本）与临时 RAM �
 | AC4 | v1→v2→删除产生 delete marker→控制台/ossutil 删除 marker，GET 恢复 200 且内容与 v2 一致 | `docs/checks/ac4-drop-marker.log`；历史写回证据 `ac4-restore-script.log`、`ac4-restore-window.png` |
 
 离线自测（固定 fixture、零网络、不需要 terraform）：`bash scripts/run-local-checks.sh`，末尾输出 `SELFTEST_OK`，
-逐行预期见 `docs/checks/10-offline-selftest.log`：20 项断言全过、AC2 PASS、缺 fixture 失败路径 EXIT=1。
+逐行预期见 `docs/checks/10-offline-selftest.log`（v21 历史，41 项）；v23 的 20 项见 12/16。
 
 本地静态校验（无需 AK）用 `scripts/run-local-checks.ps1`：terraform 不在 PATH 时会自动回退到工作区的便携版，也可用 `-Terraform <路径>`、`-Python <路径>` 指定；脚本逐步把命令、原始输出与 EXIT 写进 `docs/checks/`。等价的单条命令：
 
