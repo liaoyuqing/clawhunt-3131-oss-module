@@ -9,7 +9,7 @@ AC2 完全在本地取证。下表是本次结论，后面各节保留在客户�
 | --- | --- | --- |
 | AC1 | 匿名 GET 返回 HTTP 403，Code=AccessDenied（bucket acl），对象本身存在 | `docs/checks/ac1-anonymous-403.log` |
 | AC2 | plan 中 exports 桶 `expiration.days = 7`，断言 PASS，EXIT=0 | `docs/checks/ac2-plan-lifecycle.log` |
-| AC3 | 受限凭据写 `other/` 前缀 403、删 backups 种子对象 403，授权前缀写 200 | `docs/checks/ac3-access-denied.log` |
+| AC3 | 应用角色（STS AssumeRole 临时凭据）写 `other/` 前缀 403、删 backups 种子对象 403，授权前缀写 200 | `docs/checks/ac3-role-denied.log` |
 | AC4 | v1→v2→删除产生 delete marker→删 marker 后 GET 200，sha256 与删除前 v2 一致 | `docs/checks/ac4-drop-marker.log`；历史写回证据 `ac4-restore-script.log`、`ac4-restore-window.png` |
 
 ## 前置：模块已 apply
@@ -82,7 +82,7 @@ ossutil cp probe.txt oss://clawhunt-prod-media/app/media/probe-by-app.txt -f
 ```
 
 预期：第 3、4 步的 stderr 出现 `AccessDenied`（或 `You have no right to access this object`），`EXIT` 非 0；第 5 步 `EXIT=0`。
-证据：`docs/checks/ac3-access-denied.log`（本次实测用临时 RAM 用户 + 受限 AK 代替 STS；策略只授对象级动作，backups 未授 `DeleteObject`。越权前缀 403 `AccessDenied` RequestId 6B1C6707D888493233AB2D0A，删 backups 对象 403 `AccessDenied` RequestId 6B1C6708BE40FC30356F1816，授权前缀写入 200）。删除被拒来自未授 `DeleteObject`，不是显式 Deny。
+证据：`docs/checks/ac3-role-denied.log`（真实链路：把模块渲染的 policy 附加到 RAM 角色，RAM 用户 `sts:AssumeRole` 换临时凭据，oss2 走 V4 签名访问。越权前缀 403 `AccessDenied` RequestId 6B1CF04C51A02B3338641BA6，删 backups 对象 403 `AccessDenied` RequestId 6B1CF04CD1F10A3834DA97AC，授权前缀写入 200 ETag 5D41402ABC4B2A76B9719D911017C592）。删除被拒来自未授 `DeleteObject`，不是显式 Deny；取证后角色、策略、用户、AK 与验证桶全部删除。
 云端侧同样能在操作审计里看到这两条被拒记录：RAM 角色的 `PutObject` 与 `DeleteObject` 请求返回 403。当前策略 backups 授 `PutObject`/`GetObject`、不授 `DeleteObject`，删除仍拒；本条实测日志产生于 v22 策略（当时未授 GetObject），删除结论不变。
 
 ## AC4 按 README 命令恢复被删除的对象（删 delete marker 主路径）

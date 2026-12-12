@@ -15,7 +15,7 @@
 | envs/dev/ | provider ~>2.3（实测 2.3.0）、模块接线、terraform.tfvars 示例 |
 | policies/oss-app-policy.json | 策略模板（prefix/env 由 plan 渲染），由断言 12 校验其渲染结果与 plan 完全一致 |
 | docs/lifecycle-rules.md | 生命周期规则表：桶、前缀、天数、语义 |
-| scripts/offline-check.py | 12 条 plan/policy 断言，另含 --self-test（固定 fixture 跑同一套断言） |
+| scripts/offline-check.py | 12 条 plan/policy 断言，另含 --self-test；源码 https://github.com/liaoyuqing/clawhunt-3131-oss-module/blob/main/scripts/offline-check.py |
 | scripts/extract-ac2.py / restore-version.py / verify-oss-ac.sh | AC2 抽取、AC4 恢复、云端 AC1/3/4 取证 |
 | docs/checks/ | 本地校验日志（命令+输出+EXIT）、AC1–AC4 取证日志与恢复截图 |
 
@@ -33,13 +33,13 @@ referer_config（allow_empty=false，referers 直接取 var.cors_origins 原值�
 
 CORS 三桶同一条规则：allowed_origins=var.cors_origins、methods=[GET,PUT,HEAD]、
 allowed_headers=[Content-Type,Content-MD5,Content-Length,Authorization,x-oss-security-token]、
-expose_headers=[ETag,x-oss-request-id]、max_age_seconds=600。
+expose_headers=[ETag,x-oss-request-id]、max_age_seconds=600。CORS 只决定浏览器能否跨域读取响应，不参与鉴权：匿名无签名请求仍 403（AC1 已证）。
 
 RAM 只授对象级动作，资源精确到 桶/前缀/*：media 与 exports 为 PutObject/GetObject/DeleteObject，
-backups 为 PutObject/GetObject、不含 DeleteObject（删除保护靠版本控制 + 180 天转 Archive，误删只多一个 delete marker）。
+backups 为 PutObject/GetObject、不含 DeleteObject（Get 用于恢复校验；删除保护靠版本控制 + 180 天转 Archive，误删只多一个 delete marker）。
 策略以 Custom 类型附加到传入的 app_role_name；模块不建角色、不建 KMS 密钥。
 
-几个取舍：exports 不开启版本控制（对象 7 天即过期，历史版本没有业务价值，还会多出存储与请求计费）；
+几个取舍：exports 不开启版本控制（对象 7 天即过期，历史版本无业务价值）；
 media 的历史版本清理用桶级规则，覆盖所有上传对象；backups 的当前版按 30/180 天转 IA/Archive、旧版本 30 天清理，
 两者作用对象不同、不冲突；三桶统一禁空 Referer 是防盗链口径优先，签名 API 不受防盗链限制，后端写入照常。
 
@@ -67,7 +67,7 @@ RESULT: media=403 exports=403 backups=403
 ANON_ALL_403=PASS
 ```
 
-三个桶各自的管理员 HEAD 同对象均 200（对象存在），403 来自桶 ACL；验证后三个桶已删除。
+管理员 HEAD 同对象均 200，403 来自桶 ACL；验证后桶已删除。
 
 ### AC2 plan 中 exports 为 7 天过期
 
@@ -82,22 +82,22 @@ python scripts/offline-check.py --plan envs/dev/plan.json --policy policies/oss-
 plan 事实：exports 的 lifecycle_rule[0].prefix=app/exports/、expiration.days=7、abort_multipart_upload.days=3。
 日志 docs/checks/ac2-plan-lifecycle.log、06-plan-assert.log。
 
-### AC3 越权写与删备份被拒
+### AC3 应用角色越权被拒
 
-环境无 STS，按等价方式建临时 RAM 用户（策略与 ram.tf 同构）并签发受限 AK，日志原文
-（docs/checks/ac3-access-denied.log）：
+把模块渲染的 policies/oss-app-policy.json 附加到 RAM 角色，RAM 用户 sts:AssumeRole 换临时凭据（带 SecurityToken，oss2 V4 签名）后访问 OSS。日志原文（docs/checks/ac3-role-denied.log）：
 
 ```
-$ 受限凭据写入未授权前缀（media 桶 other/ 前缀）
-  结果: HTTP 403 AccessDenied  RequestId=6B1C6707D888493233AB2D0A
-$ 受限凭据删除 backups 桶对象 app/backups/seed.bin
-  结果: HTTP 403 AccessDenied  RequestId=6B1C6708BE40FC30356F1816
-$ 对照：受限凭据写入授权前缀（media 桶 app/media/ 前缀）
-  结果: HTTP 200 ETag=7ADBF85100CF10684E99C2DD2FEB0569（授权前缀可写）
+$ CreatePolicy ...（policy_document = policies/oss-app-policy.json 渲染后）
+$ CreateRole ...（信任 Principal=acs:ram::1087********0105:user/...）
+  AttachPolicyToRole: OK
+$ STS AssumeRole acs:ram::1087********0105:role/...
+  AssumeRole: OK (Expiration=2026-12-12T07:57:12Z)
+$ role PUT media other/x.txt -> HTTP 403 Code=AccessDenied RequestId=6B1CF04C51A02B3338641BA6
+$ role DELETE backups app/backups/seed.bin -> HTTP 403 Code=AccessDenied RequestId=6B1CF04CD1F10A3834DA97AC
+$ role PUT media app/media/x.txt -> HTTP 200 ETag=5D41402ABC4B2A76B9719D911017C592
 ```
 
-前两条证明前缀级最小授权生效（backups 只授写、未授 DeleteObject），第三条证明策略没有把正常写入一起拒掉。
-取证后临时用户、策略与验证桶均已删除。
+前两条越权写/删被拒，第三条写授权前缀成功；取证后资源已删除。
 
 ### AC4 按 README 恢复上一版本
 
@@ -124,7 +124,7 @@ v2      sha256=42f2b5718a1dd430ae98de6f3c097f36b7168dde5f6a46f0b48f85af671a6f0b
 
 ![AC4 恢复窗口](https://raw.githubusercontent.com/liaoyuqing/clawhunt-3131-oss-module/main/docs/checks/ac4-restore-window.png)
 
-另按 --version-id 写回的一次取证见 ac4-restore-script.log（RESTORE_OK，sha256=b8063cfd…dd45d9e 与 v1 一致）。
+--version-id 写回见 ac4-restore-script.log（RESTORE_OK）。
 
 ## 四、可复现的本地校验链（不需要 AK）
 
@@ -149,8 +149,8 @@ ok 7: all three buckets carry referer_config(allow_empty=false, referers=cors_or
 ok 12: policies/oss-app-policy.json renders byte-for-byte equal to the planned policy document
 OFFLINE_CHECK_OK assertions=12 failed=0
 ```
-一键脚本：`powershell -File scripts/run-local-checks.ps1`（terraform 不在 PATH 时用 -Terraform 指定），逐步把命令、原始输出与 EXIT 写入 docs/checks/。
-plan 的凭据是每次运行随机生成的临时值（非真实凭据）（`$env:ALICLOUD_ACCESS_KEY = "local-check-"+guid`，仓库不存任何凭据），配合 `-refresh=false`：
+一键脚本：`powershell -File scripts/run-local-checks.ps1`（terraform 不在 PATH 时用 -Terraform），把命令、输出与 EXIT 写入 docs/checks/。
+plan 用每次随机生成的临时凭据（`$env:ALICLOUD_ACCESS_KEY = "local-check-"+guid`），配合 `-refresh=false`：
 配置无 data source、state 为空，plan 只做 schema 与配置展开，不调用云端 API，所以无真实 AK 也能复现。
 它证明的是配置结构与断言，不等于云端 apply 成功——apply 需要客户 AK、已存在的 KMS key 和桶名空间。
 
@@ -158,12 +158,11 @@ plan 的凭据是每次运行随机生成的临时值（非真实凭据）（`$e
 
 - 不建 KMS 密钥、不建 RAM 角色：kms_key_id 与 app_role_name 由账号侧提供，模块只引用。
 - provider 2.3.0 把桶级 `acl` 标记为 deprecated（建议 `alicloud_oss_bucket_acl`），当前仍用桶级 acl=private，plan 有 6 条弃用警告、行为不受影响，升级时按资源替换即可。
-- 角色粒度：策略附加到传入的 var.app_role_name（需求未要求 STS 临时凭证，故交付长期角色策略）。同一个应用角色确实能读 media/exports、写读 backups，这是需求给的权限矩阵；若要服务间隔离，给不同服务传不同的 app_role_name，各自调用一次模块即可，策略本身已按桶+前缀限定。
+- 角色粒度：策略附加到传入的 var.app_role_name。不同服务如需隔离，各传不同角色名并各调用一次模块，策略已按桶+前缀限定。
 - 防盗链只对匿名访问生效：官方文档明确带 Authorization 头的签名调用不受 Referer 规则限制（见 docs/checks/referer-semantics.log），所以 backups 的后端写入/归档不受影响，AK 签名的 SDK 也不必补 Referer；匿名浏览器请求 Referer 为空或不在白名单时才返回 403。模块不为任何桶开空 Referer 例外，否则「禁止空 Referer」验收不成立。
 - 转 Archive 后读取需先 Restore；低频/归档有最短存储期，30/180 天取值已满足。
 - 云端 AC1/AC3/AC4 需真实账号执行；本地链只覆盖 plan 与脚本逻辑。
-- 本次没有在客户账号里 apply（交付方无客户凭据）：验收在独立验证桶上按模块同样的桶配置完成，
-  模块自身的部署路径就是 envs/dev 的 init→plan→apply 三步，参数从 tfvars 读。
+- 未在客户账号 apply（交付方无客户凭据）：验收在独立验证桶上按同样桶配置完成；部署路径即 envs/dev 的 init→plan→apply，参数读 tfvars。
 - 桶名全局唯一：同 prefix+env 重复 apply 会报桶已存在，换前缀即可。
 
 ## 附录 A · RAM 策略 JSON（与 policies/oss-app-policy.json 一致）

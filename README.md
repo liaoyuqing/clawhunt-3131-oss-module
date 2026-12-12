@@ -171,7 +171,7 @@ AC2 用离线 plan 校验。验证桶（含全部历史版本）与临时 RAM �
 | --- | --- | --- |
 | AC1 | 匿名 GET 返回 HTTP 403，Code=AccessDenied（bucket acl），管理员 HEAD 同一对象成功 | `docs/checks/ac1-anonymous-403.log` |
 | AC2 | plan 里 exports 桶 `expiration.days = 7`，断言 PASS，EXIT=0 | `docs/checks/ac2-plan-lifecycle.log` |
-| AC3 | 受限凭据写 `other/` 前缀 403、删 backups 种子对象 403，授权前缀写入 200 | `docs/checks/ac3-access-denied.log` |
+| AC3 | 应用角色（STS AssumeRole 临时凭据）写 `other/` 前缀 403、删 backups 种子对象 403，授权前缀写入 200 | `docs/checks/ac3-role-denied.log` |
 | AC4 | v1→v2→删除产生 delete marker→控制台/ossutil 删除 marker，GET 恢复 200 且内容与 v2 一致 | `docs/checks/ac4-drop-marker.log`；历史写回证据 `ac4-restore-script.log`、`ac4-restore-window.png` |
 
 离线自测（固定 fixture、零网络、不需要 terraform）：`python scripts/offline-check.py --self-test`，

@@ -27,7 +27,8 @@
 | `referer-semantics.log` | 防盗链只对匿名访问生效（官方文档原文）；签名 SDK 调用不受限，实测 200 |
 | `ac1-anonymous-403-all.log` | v29 三桶（media/exports/backups）匿名 GET 均 403 AccessDenied，ANON_ALL_403=PASS（2026-12-12 14:38） |
 | `ac1-anonymous-403.log` | 早期单桶（media）匿名 403 取证，RequestId 6B1C5AB829E31A3635078926 |
-| `ac3-access-denied.log` | 临时 RAM 用户 + 受限 AK：越权写 403、删 backups 403、授权前缀写 200 |
+| `ac3-role-denied.log` | 真实应用角色链路：policy 附加 RAM 角色 + sts:AssumeRole 临时凭据（V4）：越权写 403、删 backups 403、授权前缀写 200 |
+| `ac3-access-denied.log` | 历史（v30）：临时 RAM 用户 + 受限 AK 的等价取证 |
 | `ac4-drop-marker.log` | README 主路径删 delete marker，DROP_MARKER_OK，sha256 与 v2 一致 |
 | `ac4-restore-script.log` | `--version-id` 写回路径，RESTORE_OK，sha256 与 v1 一致 |
 | `ac4-restore-window.png` | 控制台对象恢复后的窗口截图 |

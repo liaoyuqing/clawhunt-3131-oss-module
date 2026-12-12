@@ -1,0 +1,28 @@
+# AC3 真实应用角色取证：RAM 角色 + STS AssumeRole 临时凭据（不是等价 RAM 用户）
+# 账号: 1087093180530105  时间: 2026-12-12 14:57:09
+
+$ CreatePolicy clawhunt-3131-ac3-20261212145709-policy（policy_document = policies/oss-app-policy.json 渲染后）
+$ CreateUser clawhunt-3131-ac3-20261212145709-user + CreateAccessKey（仅用于 AssumeRole）
+  AccessKeyId=LTAI5t5f***
+$ CreateRole clawhunt-3131-ac3-20261212145709-role（信任策略 Principal=acs:ram::1087093180530105:user/clawhunt-3131-ac3-20261212145709-user）
+  AttachPolicyToRole: OK
+  用户授权策略 clawhunt-3131-ac3-20261212145709-assume（sts:AssumeRole 到本角色）: OK
+$ STS AssumeRole acs:ram::1087093180530105:role/clawhunt-3131-ac3-20261212145709-role
+  AssumeRole: OK (Expiration=2026-12-12T07:57:12Z)
+
+# 用角色临时凭据执行三次 OSS 调用（策略即模块 policy 渲染结果，附加在角色上）
+$ role PUT media other/x.txt -> HTTP 403 Code=AccessDenied RequestId=6B1CF04C51A02B3338641BA6
+$ role DELETE backups app/backups/seed.bin -> HTTP 403 Code=AccessDenied RequestId=6B1CF04CD1F10A3834DA97AC
+$ role PUT media app/media/x.txt -> HTTP 200 ETag=5D41402ABC4B2A76B9719D911017C592
+
+AC3_ROLE_EVIDENCE=DONE
+cleanup bucket clawhunt-3131-ac3-20261212145709-media: deleted
+cleanup bucket clawhunt-3131-ac3-20261212145709-exports: deleted
+cleanup bucket clawhunt-3131-ac3-20261212145709-backups: deleted
+detach policy: OK
+delete role: OK
+detach user policy: OK
+delete assume policy: OK
+delete policy: OK
+delete access key: OK
+delete user: OK
