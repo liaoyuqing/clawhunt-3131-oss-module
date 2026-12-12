@@ -1,55 +1,13 @@
-﻿== 1) verify-plan.py 40 项断言（fixture）
-PASS  AC2 exports 生命周期规则存在            
-PASS  AC2 exports expiration.days == 7
-PASS  media 版本控制 Enabled              
-PASS  media 历史版本 30 天清理               
-PASS  backups 版本控制 Enabled            
-PASS  backups 30 天转 IA                
-PASS  backups 180 天转 Archive          
-PASS  backups 不设历史版本过期                
-PASS  media 使用 KMS 加密                 
-PASS  media KMS key 由变量传入             
-PASS  exports 使用 KMS 加密               
-PASS  exports KMS key 由变量传入           
-PASS  backups 使用 KMS 加密               
-PASS  backups KMS key 由变量传入           
-PASS  三个桶 ACL 均为 private              
-PASS  三个桶开启阻止公共访问                     
-PASS  三个桶都有独立 Referer 资源              
-PASS  media CORS 方法恰为 GET/PUT/HEAD    
-PASS  media CORS 来源无通配符               
-PASS  media 禁止空 Referer               
-PASS  media Referer 白名单与 CORS 来源一致    
-PASS  exports CORS 方法恰为 GET/PUT/HEAD  
-PASS  exports CORS 来源无通配符             
-PASS  exports 禁止空 Referer             
-PASS  exports Referer 白名单与 CORS 来源一致  
-PASS  backups CORS 方法恰为 GET/PUT/HEAD  
-PASS  backups CORS 来源无通配符             
-PASS  backups 禁止空 Referer             
-PASS  backups Referer 白名单与 CORS 来源一致  
-PASS  策略不含显式 Deny                     
-PASS  RAM 授权 media 前缀                 
-PASS  RAM 授权 exports 前缀               
-PASS  RAM 授权 backups 前缀               
-PASS  RAM 未授权桶级管理动作                   
-PASS  backups 应用角色无任何删除动作             
-PASS  backups 应用角色可读取                 
-PASS  backups 分片上传可列已上传分片             
-PASS  media 具备 Put/Get/DeleteObject   
-PASS  plan 含应用角色                      
-PASS  策略挂到应用角色                        
+# 离线确定性自测（2026-12-12，v17）
+# command: E:/Git/bin/bash.exe scripts/run-local-checks.sh
 
-合计 40 项断言，通过 40 项，失败 0 项
-VERIFY_EXIT=0
-== 2) extract-ac2.py 对同一 fixture
-AC2_ASSERT_EXPORTS_7D=PASS
-EXTRACT_EXIT=0
-== 3) extract-ac2.py 失败路径：fixture 不存在
-AC2_ASSERT_EXPORTS_7D=FAIL
-ERR [Errno 2] No such file or directory: 'docs/checks/no-such-plan.json'
-EXTRACT_MISSING_EXIT=1
-== 4) restore-version.py 失败路径：无凭据
-RESTORE_FAIL missing OSS credentials
-RESTORE_NO_CREDS_EXIT=1
+== 1) offline-check.py 40 项断言（fixture）
+40 assertions, 0 failed
+OFFLINE_CHECK_OK
+OFFLINE_EXIT=0
+
+== 2) offline-check.py 失败路径：fixture 不存在
+OFFLINE_MISSING_EXIT=1
+
 SELFTEST_OK
+EXIT=0

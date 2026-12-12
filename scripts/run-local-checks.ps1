@@ -61,7 +61,7 @@ try {
   $env:TF_VAR_prefix = "clawhunt"
   $env:TF_VAR_env = "dev"
   $env:TF_VAR_kms_key_id = $KmsKeyId
-  $env:TF_VAR_cors_origins = '["https://workbench.example.com","https://www.example.com"]'
+  $env:TF_VAR_cors_origins = '["https://app.example.com/*","https://www.example.com/*"]'
   $env:TF_VAR_app_role_name = "clawhunt-app-dev"
   Invoke-Logged "04-plan.log" "terraform plan -input=false -no-color -out tfplan.bin" {
     & $Terraform plan -input=false -no-color -out tfplan.bin

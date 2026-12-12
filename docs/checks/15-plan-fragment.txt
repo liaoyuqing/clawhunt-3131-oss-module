@@ -1,6 +1,0 @@
-"lifecycle_rule":[{
-"abort_multipart_upload":[{"created_before_date":"","days":7}],"enabled":true,
-"versioning":[{"status":"Enabled"}],
-"server_side_encryption_rule":[{"kms_data_encryption":null,
-"kms_master_key_id":"key-localcheck0001","sse_algorithm":"KMS"}],
-"acl":"private","bucket":"clawhunt-dev-media"

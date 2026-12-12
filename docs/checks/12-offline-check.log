@@ -1,16 +1,15 @@
-# #3131 v16 离线校验（2026-12-12）
+# #3131 v17 离线校验（2026-12-12）
 # terraform 1.17.3；provider aliyun/alicloud 2.3.0（filesystem mirror）
-# 命令均在 app 根执行；假凭据仅用于 plan，未访问云
+# cors_origins = ["https://app.example.com/*","https://www.example.com/*"]
 
-FMT_EXIT=0            # terraform fmt -check -recursive
-MODULE_INIT_EXIT=0    # terraform -chdir=modules/oss init -backend=false
-MODULE_VALIDATE_EXIT=0 # Success! The configuration is valid（acl deprecated 告警 3 条）
-ENV_INIT_EXIT=0
+FMT_EXIT=0
+MODULE_INIT_EXIT=0
+MODULE_VALIDATE_EXIT=0
 Plan: 11 to add, 0 to change, 0 to destroy.
 PLAN_EXIT=0
 SHOW_EXIT=0
 
-# 真实 plan.json：envs/dev/plan.json
+# 真实 plan.json
 40 assertions, 0 failed
 OFFLINE_CHECK_OK
 OFFLINE_EXIT=0
@@ -20,15 +19,16 @@ OFFLINE_EXIT=0
 OFFLINE_CHECK_OK
 FIXTURE_EXIT=0
 
-# python -X dev 真实 plan（仅 ResourceWarning，无失败）
+# 正文附录 C：抽取 + py_compile + fixture 实跑
 40 assertions, 0 failed
 OFFLINE_CHECK_OK
-DEV_EXIT=0
+APPENDIX_CHECK_OK
+APPENDIX_EXIT=0
 
 AC2_ASSERT_EXPORTS_7D=PASS
 AC2_EXIT=0
 
 # delivery-lint
-字符数: 9840；行数: 250；AC 记号 4；assets 2；风险项 无
+字符数: 9936；行数: 252；AC 记号 4；assets 2；风险项 无
 LINT_EXIT=0
-SELFTEST_EXITS fmt=0 validate=0 plan=0 show=0 offline=0 fixture=0 dev=0 ac2=0 lint=0
+SELFTEST_EXITS fmt=0 validate=0 plan=0 show=0 offline=0 fixture=0 appendix=0 ac2=0 lint=0

@@ -19,12 +19,12 @@ variable "kms_key_id" {
 }
 
 variable "cors_origins" {
-  description = "允许的 https 来源，必须由 TF_VAR_cors_origins 或 tfvars 提供。"
+  description = "允许的 https 来源，可带 /* 通配；同时用于 CORS 与 Referer，必须由 TF_VAR_cors_origins 或 tfvars 提供。"
   type        = list(string)
 
   validation {
-    condition     = length(var.cors_origins) > 0 && alltrue([for o in var.cors_origins : can(regex("^https://[a-z0-9][a-z0-9.-]{2,80}$", o))])
-    error_message = "cors_origins 必须是非空 https 源列表。"
+    condition     = length(var.cors_origins) > 0 && alltrue([for o in var.cors_origins : can(regex("^https://[a-z0-9][a-z0-9.-]{2,80}(/[*])?$", o))])
+    error_message = "cors_origins 必须是非空 https 源列表，可带 /* 通配。"
   }
 }
 

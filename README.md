@@ -17,6 +17,7 @@ docs/lifecycle-rules.md 生命周期规则表
 docs/ac-evidence.md     四条验收标准的取证步骤与预期输出
 docs/checks/            本地静态校验的真实日志（命令、输出、EXIT）
 scripts/offline-check.py  单脚本离线校验：40 项断言（生命周期/SSE/ACL/PAB/CORS/Referer/RAM/policy）
+tools/check-appendix.py   从交付正文抽取附录 C，py_compile 后用 fixture 实跑并断言 OFFLINE_CHECK_OK
 scripts/extract-ac2.py   AC2 证据脚本：从 plan JSON 断言 exports 7 天过期
 scripts/restore-version.py AC4 云端恢复：删 delete marker / 按 versionId 写回（需 oss2）
 scripts/verify-oss-ac.sh 云端验收脚本（AC1/3/4，需真实账号）
@@ -44,10 +45,10 @@ docs/checks/plan-fixture.json 离线自测用的固定 plan（不含凭据）
 | `prefix` | string | 是 | 资源名前缀，参与桶名与策略名 |
 | `env` | string | 是 | `dev` / `staging` / `prod`，参与桶名 |
 | `kms_key_id` | string | 是 | KMS 主密钥 ID，三个桶统一 SSE-KMS 加密 |
-| `cors_origins` | list(string) | 是 | 工作台与官网的 https 源，同时用于 CORS 与 Referer 白名单 |
-| `app_role_name` | string | 是 | 模块创建同名应用 RAM 角色，并把最小权限策略附加到该角色 |
+| `cors_origins` | list(string) | 是 | 工作台与官网的 https 源，可带 `/*` 通配；同时用于 CORS 与 Referer |
+| `app_role_name` | string | 是 | 已存在的应用 RAM 角色名，模块把最小权限策略附加到该角色 |
 
-变量校验会拒绝 `http://`、带路径或通配符的来源；五个变量均无默认值，缺一个 plan 就会报错，避免把生产参数写死在代码里。
+变量校验会拒绝 `http://` 和裸路径，接受 `https://host` 或 `https://host/*`；五个变量均无默认值，缺一个 plan 就会报错，避免把生产参数写死在代码里。
 桶名固定为 `<prefix>-<env>-media`、`-exports`、`-backups` 三个。
 
 ## 运行
@@ -57,7 +58,7 @@ cd envs/dev
 export ALICLOUD_ACCESS_KEY=...  ALICLOUD_SECRET_KEY=...   # 仅 apply 与真实 plan 认证需要
 export TF_VAR_prefix=clawhunt TF_VAR_env=dev
 export TF_VAR_kms_key_id=<密钥ID>
-export TF_VAR_cors_origins='["https://workbench.example.com"]'
+export TF_VAR_cors_origins='["https://app.example.com/*","https://www.example.com/*"]'
 export TF_VAR_app_role_name=clawhunt-app-dev
 terraform init -backend=false
 terraform validate
@@ -88,20 +89,19 @@ backups 规则为桶级，覆盖全部对象；写入约定仍是 `app/backups/`
 | --- | --- | --- |
 | `clawhunt-<env>-media/app/media/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
 | `clawhunt-<env>-exports/app/exports/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
-| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject`、`oss:GetObject` | —（策略不含任何删除动作） |
+| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject` | —（策略不含读取与删除动作） |
 
 `backups` 策略是纯 Allow：没有 `DeleteObject`、`DeleteMultipleObjects`、`AbortMultipartUpload`，也没有显式 Deny。
 删除保护由版本控制 + 180 天转 Archive 提供：即使应用误删，对象只多一个 delete marker，旧版本仍在；
-backups 前缀可读可写、不可删：`GetObject` 用于校验与恢复读取，删除动作一个都没授。
+backups 前缀只写、不可读不可删：读取由运维角色另授，应用角色没有 `GetObject`/`DeleteObject`。
 没有授予任何桶级管理动作（列桶、改 ACL、改策略、配置生命周期），这些只能由管理员在控制台或本模块里做。
 渲染后的策略 JSON 见 `policies/oss-app-policy.json`，`terraform output oss_policy_document` 也能拿到同一份内容。
 
 ## 跨域与防盗链
 
 三个桶共用一条 CORS 规则：`allowed_origins = var.cors_origins`、`allowed_methods = [GET, PUT, HEAD]`、
-`allowed_headers = [*]`，`expose_headers` 只放 ETag、x-oss-request-id 与 Content-Length，`max_age_seconds = 600`。
-`alicloud_oss_bucket_referer` 的 `referer_list` 与 `cors_origins` 完全一致，`allow_empty_referer = false`：禁止空 Referer，仅白名单站点可引用。服务端签名直传与 RAM API 调用不依赖 Referer，直接走内网/签名链路。
-因为来源列表只接受 https 源且不允许通配符，浏览器侧只有工作台与官网两个域名能发起跨域读写。
+`allowed_headers` 只放直传必需头，`expose_headers` 只放 ETag 与 x-oss-request-id，`max_age_seconds = 600`。
+`alicloud_oss_bucket_referer` 的 `referer_list` 与 `cors_origins` 完全一致，取 `https://host/*` 通配以匹配浏览器带路径的 Referer；`allow_empty_referer = false` 禁止空 Referer。服务端签名直传与 RAM API 调用不依赖 Referer。
 
 ## 恢复被误删或误覆盖的对象
 
