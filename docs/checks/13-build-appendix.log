@@ -1,10 +1,10 @@
-# v13 正文拼装（真实文件拼接）
-BODY=E:/AI接单/Clawhunt-2/delivery/solutions/Kestrel/3131-v13.md
-CHARS=9937
-LINES=266
-MAIN_TF=3191 (去注释/空行)
-RAM_TF=1594 (去注释/空行)
-POLICY_JSON=526
-OFFLINE_CHECK_PY=2024
+# v14 正文拼装（真实文件拼接）
+BODY=E:/AI接单/Clawhunt-2/delivery/solutions/Kestrel/3131-v14.md
+CHARS=9949
+LINES=261
+MAIN_TF=3327 (去注释/空行)
+RAM_TF=1264 (去注释/空行)
+POLICY_JSON=522
+OFFLINE_CHECK_PY=2331
 EXTRACT_AC2_PY=783
 RESTORE_VERSION_PY=1426

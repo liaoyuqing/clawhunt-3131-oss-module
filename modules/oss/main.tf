@@ -10,11 +10,12 @@ locals {
   policy_name = "${local.name_prefix}-oss-app-access"
 
   allowed_methods = ["GET", "PUT", "HEAD"]
-  expose_headers  = ["ETag", "x-oss-request-id", "Content-Length"]
+  allowed_headers = ["Content-Type", "Content-MD5", "Content-Length", "Authorization", "x-oss-security-token"]
+  expose_headers  = ["ETag", "x-oss-request-id"]
   max_age_seconds = 600
 }
 
-# media：会员上传的图片与附件，开版本控制，历史版本 30 天后清理。
+# media：桶级规则覆盖全部对象；开版本控制，历史版本 30 天后清理。
 resource "alicloud_oss_bucket" "media" {
   bucket        = local.bucket_media
   acl           = "private"
@@ -32,7 +33,6 @@ resource "alicloud_oss_bucket" "media" {
   lifecycle_rule {
     id      = "media-noncurrent-version-expire-30d"
     enabled = true
-    prefix  = ""
 
     noncurrent_version_expiration {
       days = 30
@@ -46,14 +46,14 @@ resource "alicloud_oss_bucket" "media" {
   cors_rule {
     allowed_origins = var.cors_origins
     allowed_methods = local.allowed_methods
-    allowed_headers = ["*"]
+    allowed_headers = local.allowed_headers
     expose_headers  = local.expose_headers
     max_age_seconds = local.max_age_seconds
   }
 
 }
 
-# exports：导出文件，7 天后自动删除；不保留历史版本。
+# exports：桶级规则覆盖全部对象；7 天后自动删除，abort 3 天；不保留历史版本。
 resource "alicloud_oss_bucket" "exports" {
   bucket        = local.bucket_exports
   acl           = "private"
@@ -67,7 +67,6 @@ resource "alicloud_oss_bucket" "exports" {
   lifecycle_rule {
     id      = "exports-expire-7d"
     enabled = true
-    prefix  = ""
 
     expiration {
       days = 7
@@ -81,16 +80,17 @@ resource "alicloud_oss_bucket" "exports" {
   cors_rule {
     allowed_origins = var.cors_origins
     allowed_methods = local.allowed_methods
-    allowed_headers = ["*"]
+    allowed_headers = local.allowed_headers
     expose_headers  = local.expose_headers
     max_age_seconds = local.max_age_seconds
   }
 
 }
 
-# backups：逻辑备份与日志归档，开版本控制；30 天转低频，180 天转归档。
-# 旧版本随对象一起转档；不做 noncurrent 过期，清理交给运维策略。
-# 转 Archive 后读取需先 Restore；恢复脚本与 docs/lifecycle-rules.md 已说明。
+# backups：桶级规则覆盖全部对象；我们自己的写入约定仍是 app/backups/。
+# transition 作用于 current 版本（30 天 IA / 180 天 Archive）；
+# noncurrent_version_expiration 作用于旧版本（30 天清理）——两者作用对象不同，不是冲突。
+# 转 Archive 后读取需先 Restore。
 resource "alicloud_oss_bucket" "backups" {
   bucket        = local.bucket_backups
   acl           = "private"
@@ -108,7 +108,6 @@ resource "alicloud_oss_bucket" "backups" {
   lifecycle_rule {
     id      = "backups-tier-and-expire"
     enabled = true
-    prefix  = "app/backups/"
 
     transitions {
       days          = 30
@@ -123,12 +122,16 @@ resource "alicloud_oss_bucket" "backups" {
     abort_multipart_upload {
       days = 7
     }
+
+    noncurrent_version_expiration {
+      days = 30
+    }
   }
 
   cors_rule {
     allowed_origins = var.cors_origins
     allowed_methods = local.allowed_methods
-    allowed_headers = ["*"]
+    allowed_headers = local.allowed_headers
     expose_headers  = local.expose_headers
     max_age_seconds = local.max_age_seconds
   }

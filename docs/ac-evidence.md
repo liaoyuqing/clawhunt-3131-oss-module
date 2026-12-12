@@ -53,7 +53,7 @@ export TF_VAR_prefix=clawhunt TF_VAR_env=dev TF_VAR_kms_key_id=key-localcheck000
 export TF_VAR_cors_origins='["https://workbench.example.com"]' TF_VAR_app_role_name=clawhunt-app-dev
 terraform plan -out tfplan.bin                      # 无需真实凭据，配置里没有 data source
 terraform show -json tfplan.bin > plan.json
-python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json  # 42 项，EXIT=0
+python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json  # 40 项，EXIT=0
 grep -A3 'exports-expire-7d' <(terraform show tfplan.bin)   # 人读：能看到 days = 7
 ```
 

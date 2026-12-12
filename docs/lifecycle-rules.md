@@ -12,7 +12,7 @@
 ## 取值口径
 
 - 天数按 OSS 规则语义：`expiration.days = 7` 表示对象最后一次修改后满 7 天删除，按天粒度执行，不是按分钟倒计时。
-- media 与 exports 的生命周期规则作用于整个桶（`prefix = ""`）；backups 规则使用 `prefix = "app/backups/"`，只对备份前缀转档与清理，不会误伤桶内其他对象。
+- media、exports、backups 的生命周期规则都是桶级（省略 prefix），覆盖桶内全部对象；backups 的应用写入约定仍是 `app/backups/`。
 - backups 转 Archive 后对象不可直接读取，需先发起 Restore；恢复前先看 README 的恢复说明。
 - OSS 对低频 IA 有 30 天最短存储期、对归档 Archive 有 60 天最短存储期，30 天转低频、180 天转归档都满足最短期。
 - media 的历史版本 30 天后清理；backups 不设 noncurrent 过期，旧版本随对象一起转档，清理由运维策略执行。
