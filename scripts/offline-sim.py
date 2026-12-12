@@ -28,7 +28,7 @@ def policy_cases():
         ("oss:PutObject", base.format("media") + "/other/x.txt", "DENY"),
         ("oss:DeleteObject", base.format("backups") + "/app/backups/seed.bin", "DENY"),
         ("oss:PutObject", base.format("media") + "/app/media/x.txt", "ALLOW"),
-        ("oss:GetObject", base.format("backups") + "/app/backups/db.tar", "ALLOW"),
+        ("oss:GetObject", base.format("backups") + "/app/backups/db.tar", "DENY"),
     ]
     bad = 0
     for action, arn, want in cases:

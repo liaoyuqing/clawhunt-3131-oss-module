@@ -89,9 +89,9 @@ def check(plan, policy_text):
 
     plan_pol = json.loads(POL[0]['policy_document'])
     S = {x['Sid']: x for x in plan_pol['Statement']}
-    K(S['BackupsWriteOnly']['Action'] == ['oss:PutObject', 'oss:GetObject']
+    K(S['BackupsWriteOnly']['Action'] == ['oss:PutObject']
       and S['MediaAndExportsObjectReadWrite']['Action'] == ['oss:PutObject', 'oss:GetObject', 'oss:DeleteObject'],
-      'RAM statements: media/exports read-write-delete, backups write+read only')
+      'RAM statements: media/exports read-write-delete, backups write-only')
     K(S['BackupsWriteOnly']['Resource'] == ['acs:oss:*:*:%s-backups/app/backups/*' % X]
       and all(r.startswith('acs:oss:*:*:%s-' % X) for r in S['MediaAndExportsObjectReadWrite']['Resource']),
       'RAM resources scoped to the three bucket ARNs and their app/ prefixes')

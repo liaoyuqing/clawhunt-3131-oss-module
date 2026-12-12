@@ -15,7 +15,7 @@ locals {
       {
         Sid      = "BackupsWriteOnly"
         Effect   = "Allow"
-        Action   = ["oss:PutObject", "oss:GetObject"]
+        Action   = ["oss:PutObject"]
         Resource = ["acs:oss:*:*:${local.bucket_backups}/${local.app_prefix}/backups/*"]
       },
     ]

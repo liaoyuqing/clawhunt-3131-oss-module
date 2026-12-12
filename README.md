@@ -91,11 +91,11 @@ backups 的过期与分层规则都限定在 `app/backups/` 前缀，前缀外�
 | --- | --- | --- |
 | `clawhunt-<env>-media/app/media/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
 | `clawhunt-<env>-exports/app/exports/*` | `oss:PutObject` `oss:GetObject` `oss:DeleteObject` | — |
-| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject`, `oss:GetObject` | —（策略不含删除动作） |
+| `clawhunt-<env>-backups/app/backups/*` | `oss:PutObject` | —（只写，不含读/删） |
 
 `backups` 策略是纯 Allow：没有 `DeleteObject`、`DeleteMultipleObjects`、`AbortMultipartUpload`，也没有显式 Deny。
 删除保护由版本控制 + 180 天转 Archive 提供：即使应用误删，对象只多一个 delete marker，旧版本仍在；
-backups 前缀可写可读、不可删：应用角色有 `PutObject`/`GetObject`，没有 `DeleteObject`。
+backups 前缀只写：应用角色只有 `PutObject`，没有 `GetObject`/`DeleteObject`（恢复靠版本控制与运维侧凭据）。
 没有授予任何桶级管理动作（列桶、改 ACL、改策略、配置生命周期），这些只能由管理员在控制台或本模块里做。
 `policies/oss-app-policy.json` 是模板（`${prefix}`/`${env}` 占位）；envs/dev 调用模块后由 `local` + `jsonencode` 生成实际 JSON，占位符替换后与 `terraform output oss_policy_document` 逐条一致，`offline-check.py` 会对替换结果做比对。
 

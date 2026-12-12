@@ -36,7 +36,7 @@ allowed_headers=[Content-Type,Content-MD5,Content-Length,Authorization,x-oss-sec
 expose_headers=[ETag,x-oss-request-id]、max_age_seconds=600。CORS 只决定浏览器能否跨域读取响应，不参与鉴权：匿名无签名请求仍 403（AC1 已证）。
 
 RAM 只授对象级动作，资源精确到 桶/前缀/*：media 与 exports 为 PutObject/GetObject/DeleteObject，
-backups 为 PutObject/GetObject、不含 DeleteObject（Get 用于校验；删除保护靠版本控制 + 转 Archive）。
+backups 仅 PutObject（只写）、不含 Get/DeleteObject；误删只多一个 delete marker，旧版本 30 天清理、当前版转 Archive。
 策略以 Custom 类型附加到传入的 app_role_name；模块不建角色、不建 KMS 密钥。
 
 几个取舍：exports 不开启版本控制（对象 7 天即过期，历史版本无业务价值）；
@@ -120,7 +120,7 @@ v2      sha256=42f2b5718a1dd430ae98de6f3c097f36b7168dde5f6a46f0b48f85af671a6f0b
 内容与 v2 一致: YES
 ```
 
-恢复后 GET 200，sha256 与删除前的 v2 相同；控制台版本列表截图：
+恢复后 GET 200，sha256 与删除前的 v2 相同；次路径按 --version-id 写回上一版 v1：ac4-restore-script.log（RESTORE_OK，sha256=b8063cfd…）。控制台版本列表截图：
 
 ![AC4 恢复窗口](https://raw.githubusercontent.com/liaoyuqing/clawhunt-3131-oss-module/main/docs/checks/ac4-restore-window.png)
 
@@ -167,7 +167,7 @@ plan 用每次随机生成的临时凭据（`$env:ALICLOUD_ACCESS_KEY = "local-c
 ## 附录 A · RAM 策略 JSON（与 policies/oss-app-policy.json 一致）
 
 ```json
-{"Version":"1","Statement":[{"Sid":"MediaAndExportsObjectReadWrite","Effect":"Allow","Action":["oss:PutObject","oss:GetObject","oss:DeleteObject"],"Resource":["acs:oss:*:*:${prefix}-${env}-media/app/media/*","acs:oss:*:*:${prefix}-${env}-exports/app/exports/*"]},{"Sid":"BackupsWriteOnly","Effect":"Allow","Action":["oss:PutObject","oss:GetObject"],"Resource":["acs:oss:*:*:${prefix}-${env}-backups/app/backups/*"]}]}
+{"Version":"1","Statement":[{"Sid":"MediaAndExportsObjectReadWrite","Effect":"Allow","Action":["oss:PutObject","oss:GetObject","oss:DeleteObject"],"Resource":["acs:oss:*:*:${prefix}-${env}-media/app/media/*","acs:oss:*:*:${prefix}-${env}-exports/app/exports/*"]},{"Sid":"BackupsWriteOnly","Effect":"Allow","Action":["oss:PutObject"],"Resource":["acs:oss:*:*:${prefix}-${env}-backups/app/backups/*"]}]}
 ```
 
 ## 附录 B · 恢复命令（与 README 恢复一节同源）

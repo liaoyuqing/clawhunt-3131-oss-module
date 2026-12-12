@@ -543,7 +543,7 @@
               "values": {
                 "description": "对象存储最小权限：media/exports 前缀读写，backups 前缀可写可读、不可删。",
                 "force": true,
-                "policy_document": "{\"Statement\":[{\"Action\":[\"oss:PutObject\",\"oss:GetObject\",\"oss:DeleteObject\"],\"Effect\":\"Allow\",\"Resource\":[\"acs:oss:*:*:clawhunt-dev-media/app/media/*\",\"acs:oss:*:*:clawhunt-dev-exports/app/exports/*\"],\"Sid\":\"MediaAndExportsObjectReadWrite\"},{\"Action\":[\"oss:PutObject\",\"oss:GetObject\"],\"Effect\":\"Allow\",\"Resource\":[\"acs:oss:*:*:clawhunt-dev-backups/app/backups/*\"],\"Sid\":\"BackupsWriteOnly\"}],\"Version\":\"1\"}",
+                "policy_document": "{\"Statement\":[{\"Action\":[\"oss:PutObject\",\"oss:GetObject\",\"oss:DeleteObject\"],\"Effect\":\"Allow\",\"Resource\":[\"acs:oss:*:*:clawhunt-dev-media/app/media/*\",\"acs:oss:*:*:clawhunt-dev-exports/app/exports/*\"],\"Sid\":\"MediaAndExportsObjectReadWrite\"},{\"Action\":[\"oss:PutObject\"],\"Effect\":\"Allow\",\"Resource\":[\"acs:oss:*:*:clawhunt-dev-backups/app/backups/*\"],\"Sid\":\"BackupsWriteOnly\"}],\"Version\":\"1\"}",
                 "policy_name": "clawhunt-dev-oss-app-access",
                 "rotate_strategy": null,
                 "tags": null,
@@ -1345,7 +1345,7 @@
         "after": {
           "description": "对象存储最小权限：media/exports 前缀读写，backups 前缀可写可读、不可删。",
           "force": true,
-          "policy_document": "{\"Statement\":[{\"Action\":[\"oss:PutObject\",\"oss:GetObject\",\"oss:DeleteObject\"],\"Effect\":\"Allow\",\"Resource\":[\"acs:oss:*:*:clawhunt-dev-media/app/media/*\",\"acs:oss:*:*:clawhunt-dev-exports/app/exports/*\"],\"Sid\":\"MediaAndExportsObjectReadWrite\"},{\"Action\":[\"oss:PutObject\",\"oss:GetObject\"],\"Effect\":\"Allow\",\"Resource\":[\"acs:oss:*:*:clawhunt-dev-backups/app/backups/*\"],\"Sid\":\"BackupsWriteOnly\"}],\"Version\":\"1\"}",
+          "policy_document": "{\"Statement\":[{\"Action\":[\"oss:PutObject\",\"oss:GetObject\",\"oss:DeleteObject\"],\"Effect\":\"Allow\",\"Resource\":[\"acs:oss:*:*:clawhunt-dev-media/app/media/*\",\"acs:oss:*:*:clawhunt-dev-exports/app/exports/*\"],\"Sid\":\"MediaAndExportsObjectReadWrite\"},{\"Action\":[\"oss:PutObject\"],\"Effect\":\"Allow\",\"Resource\":[\"acs:oss:*:*:clawhunt-dev-backups/app/backups/*\"],\"Sid\":\"BackupsWriteOnly\"}],\"Version\":\"1\"}",
           "policy_name": "clawhunt-dev-oss-app-access",
           "rotate_strategy": null,
           "tags": null,
@@ -1995,7 +1995,7 @@
       ]
     }
   ],
-  "timestamp": "2026-12-12T06:38:05Z",
+  "timestamp": "2026-12-12T08:00:48Z",
   "applyable": true,
   "complete": true,
   "errored": false
