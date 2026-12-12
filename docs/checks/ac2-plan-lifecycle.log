@@ -1,7 +1,4 @@
-# AC2 exports 7 天过期：真实 plan.json 断言（2026-12-12）
+# AC2 exports 7 天过期：真实 plan.json 断言（2026-12-12，v18）
 # command: python scripts/extract-ac2.py envs/dev/plan.json
 AC2_ASSERT_EXPORTS_7D=PASS
-id=exports-expire-7d
-expiration.days=7
-abort_multipart_upload.days=3
 EXIT=0

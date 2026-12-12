@@ -4,6 +4,7 @@ locals {
   bucket_media   = "${local.name_prefix}-media"
   bucket_exports = "${local.name_prefix}-exports"
   bucket_backups = "${local.name_prefix}-backups"
+  buckets        = [local.bucket_media, local.bucket_exports, local.bucket_backups]
 
   # 应用只在这三个对象前缀下读写，前缀之外一律不授权。
   app_prefix  = "app"
@@ -141,25 +142,15 @@ resource "alicloud_oss_bucket" "backups" {
 # 阻止公共访问：三个桶都开启，公共 ACL 与公共策略一律拦截。
 # provider 2.x 把该能力放在独立资源上，桶资源本身没有 block_public_access 块。
 resource "alicloud_oss_bucket_public_access_block" "this" {
-  for_each = {
-    media   = alicloud_oss_bucket.media.bucket
-    exports = alicloud_oss_bucket.exports.bucket
-    backups = alicloud_oss_bucket.backups.bucket
-  }
-
-  bucket              = each.value
+  count               = 3
+  bucket              = local.buckets[count.index]
   block_public_access = true
 }
 
 # Referer 白名单：只允许 var.cors_origins 中的站点；禁止空 Referer。
 resource "alicloud_oss_bucket_referer" "this" {
-  for_each = {
-    media   = alicloud_oss_bucket.media.bucket
-    exports = alicloud_oss_bucket.exports.bucket
-    backups = alicloud_oss_bucket.backups.bucket
-  }
-
-  bucket              = each.value
+  count               = 3
+  bucket              = local.buckets[count.index]
   allow_empty_referer = false
   referer_list        = var.cors_origins
 }

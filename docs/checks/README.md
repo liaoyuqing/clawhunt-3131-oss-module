@@ -13,11 +13,11 @@
 | `07-bash-syntax.log` | `bash -n scripts/verify-oss-ac.sh` | 0 |
 | `08-policy-json.log` | `python -m json.tool policies/oss-app-policy.json` | 0 |
 | `09-scripts-smoke.log` | 两个验收脚本 `--help` 与失败路径（extract 读 plan、restore 无凭据） | 0/0/0/1 |
-| `10-offline-selftest.log` | `bash scripts/run-local-checks.sh`（固定 fixture、40 项断言、fixture 缺失失败路径） | 0（`SELFTEST_OK`） |
+| `10-offline-selftest.log` | `bash scripts/run-local-checks.sh`（固定 fixture、41 项断言、fixture 缺失失败路径） | 0（`SELFTEST_OK`） |
 | `11-module-standalone.log` | `terraform fmt -check`、`modules/oss` 独立 `init -backend=false` + `validate` | 0/0/0 |
-| `12-offline-check.log` | `scripts/offline-check.py` 对真实 plan 的 40 项断言、fmt、模块 validate、plan 11 to add | 0（全条） |
+| `12-offline-check.log` | `scripts/offline-check.py` 对真实 plan 的 41 项断言、fmt、模块 validate、plan 11 to add | 0（全条） |
 | `ac2-plan-lifecycle.log` | `terraform plan` → `show -json` → `offline-check.py` | 0 |
-| `13-build-appendix.log` | v17 正文附录 A/B/C 字符与实际文件核对（CHARS=9936） | 0 |
+| `13-build-appendix.log` | v18 正文附录 A/B/C 字符与实际文件核对（CHARS=9947） | 0 |
 | `16-appendix-selftest.log` | `tools/check-appendix.py` 抽取正文附录 C、`py_compile`、fixture 实跑 | 0（`APPENDIX_CHECK_OK`） |
 | `provider-schema-oss.json` | `terraform providers schema -json` 里与本模块相关的资源片段 | 0 |
 

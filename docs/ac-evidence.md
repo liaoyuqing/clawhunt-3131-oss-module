@@ -50,15 +50,15 @@ curl -s https://clawhunt-prod-media.oss-cn-hangzhou.aliyuncs.com/app/media/probe
 ```bash
 cd envs/dev                                          # 先按 terraform.tfvars.example 提供 5 个变量
 export TF_VAR_prefix=clawhunt TF_VAR_env=dev TF_VAR_kms_key_id=key-localcheck0001
-export TF_VAR_cors_origins='["https://workbench.example.com"]' TF_VAR_app_role_name=clawhunt-app-dev
+export TF_VAR_cors_origins='["https://app.example.com/*","https://www.example.com/*"]' TF_VAR_app_role_name=clawhunt-app-dev
 terraform plan -out tfplan.bin                      # 无需真实凭据，配置里没有 data source
 terraform show -json tfplan.bin > plan.json
-python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json  # 40 项，EXIT=0
+python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json  # 41 项，EXIT=0
 grep -A3 'exports-expire-7d' <(terraform show tfplan.bin)   # 人读：能看到 days = 7
 ```
 
 预期：`plan` 里 `module.oss.alicloud_oss_bucket.exports` 的 `lifecycle_rule` 显示 `expiration { days = 7 }`；
-断言脚本输出 `PASS  AC2 exports expiration.days == 7`，末尾 `合计 40 项断言，通过 40 项，失败 0 项`。
+断言脚本输出 `41 assertions, 0 failed`，末行 `OFFLINE_CHECK_OK`，EXIT=0。
 证据：`docs/checks/04-plan.log`（plan 全文）、`docs/checks/06-plan-assert.log`（断言逐条结果），两份都是本机真实跑出来的。
 
 ## AC3 应用角色写入未授权前缀、删除 backups 对象均返回 AccessDenied

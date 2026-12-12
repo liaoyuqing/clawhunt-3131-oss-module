@@ -1,8 +1,8 @@
-# 离线确定性自测（2026-12-12，v17）
+# 离线确定性自测（2026-12-12，v18）
 # command: E:/Git/bin/bash.exe scripts/run-local-checks.sh
 
-== 1) offline-check.py 40 项断言（fixture）
-40 assertions, 0 failed
+== 1) offline-check.py 41 项断言（fixture）
+41 assertions, 0 failed
 OFFLINE_CHECK_OK
 OFFLINE_EXIT=0
 

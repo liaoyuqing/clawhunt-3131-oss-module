@@ -1,9 +1,9 @@
-# v17 正文附录核对（真实文件）
-BODY=E:/AI接单/Clawhunt-2/delivery/solutions/Kestrel/3131-v17.md
-CHARS=9936
-LINES=252
-APPENDIX_A_CHARS=4469  # main.tf + ram.tf（去注释/空行，语义不变；backups 仅 PutObject）
-APPENDIX_B_CHARS=448   # policies/oss-app-policy.json 单行，JSON 与仓库文件等价
-APPENDIX_C_CHARS=2510  # scripts/offline-check.py 全文，与仓库文件逐字一致
-OFFLINE_ASSERTIONS=40
+# v18 正文附录核对（真实文件）
+BODY=E:/AI接单/Clawhunt-2/delivery/solutions/Kestrel/3131-v18.md
+CHARS=9947
+LINES=247
+APPENDIX_A_CHARS=4236  # main.tf + ram.tf 代码块内容（去注释/空行，语义不变；PAB/Referer count=3）
+APPENDIX_B_CHARS=390   # policies/oss-app-policy.json 单行
+APPENDIX_C_CHARS=2674  # scripts/offline-check.py 全文，与仓库文件逐字一致
+OFFLINE_ASSERTIONS=41
 EXIT=0
