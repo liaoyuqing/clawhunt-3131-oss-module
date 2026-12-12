@@ -1,6 +1,6 @@
-# 17 appendix package standalone (extracted from v23 appendix A)
-# dir: tools/_tmp/v23final
-# package: modules/oss/{variables,main,ram}.tf + envs/dev/main.tf
+# 17 appendix package standalone (extracted from v24 appendix A)
+# dir: tools/_tmp/v24app
+# package: modules/oss/{versions,variables,main,ram,outputs}.tf + envs/dev/{main.tf,terraform.tfvars}
 
 ## terraform init -backend=false
 Initializing modules...

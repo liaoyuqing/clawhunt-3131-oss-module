@@ -1,8 +1,8 @@
-# 12 offline-check v23
+# 12 offline-check v24
 # 20 structured assertions: bucket/ACL/SSE/CORS, versioning, lifecycle, PAB, referer, RAM policy, attachment
 
-CHARS=9938
-BODY_HEAD=1163
+CHARS=9949
+BODY_HEAD=345
 C=2787
 
 ## real plan

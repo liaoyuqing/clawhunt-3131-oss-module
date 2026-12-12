@@ -18,6 +18,8 @@ docs/ac-evidence.md     四条验收标准的取证步骤与预期输出
 docs/checks/            本地静态校验的真实日志（命令、输出、EXIT）
 scripts/offline-check.py  单脚本离线校验：20 项断言（生命周期/SSE/ACL/PAB/CORS/Referer/RAM/policy）
 tools/check-appendix.py   从交付正文抽取附录 C，py_compile 后用 fixture 实跑并断言 OFFLINE_CHECK_OK
+tools/build-body.py       由模板与仓库文件生成正文附录 A/B/C（去注释/行首缩进）
+tools/verify-body.py      反向抽取附录，与仓库同名文件逐字符比对，并校验四处 backups 动作一致
 scripts/extract-ac2.py   AC2 证据脚本：从 plan JSON 断言 exports 7 天过期
 scripts/restore-version.py AC4 云端恢复：删 delete marker / 按 versionId 写回（需 oss2）
 scripts/verify-oss-ac.sh 云端验收脚本（AC1/3/4，需真实账号）
@@ -165,7 +167,7 @@ AC2 用离线 plan 校验。验证桶（含全部历史版本）与临时 RAM �
 | AC4 | v1→v2→删除产生 delete marker→控制台/ossutil 删除 marker，GET 恢复 200 且内容与 v2 一致 | `docs/checks/ac4-drop-marker.log`；历史写回证据 `ac4-restore-script.log`、`ac4-restore-window.png` |
 
 离线自测（固定 fixture、零网络、不需要 terraform）：`bash scripts/run-local-checks.sh`，末尾输出 `SELFTEST_OK`，
-逐行预期见 `docs/checks/10-offline-selftest.log`（v21 历史，41 项）；v23 的 20 项见 12/16。
+逐行预期见 `docs/checks/10-offline-selftest.log`（v21 历史，41 项）；v24 的 20 项见 12/16。
 
 本地静态校验（无需 AK）用 `scripts/run-local-checks.ps1`：terraform 不在 PATH 时会自动回退到工作区的便携版，也可用 `-Terraform <路径>`、`-Python <路径>` 指定；脚本逐步把命令、原始输出与 EXIT 写进 `docs/checks/`。等价的单条命令：
 
