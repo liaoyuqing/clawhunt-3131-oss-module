@@ -1,5 +1,4 @@
-﻿# command: terraform plan -input=false -no-color -out tfplan.bin
-
+﻿
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
   + create
@@ -26,7 +25,11 @@ Terraform will perform the following actions:
 
       + cors_rule {
           + allowed_headers = [
-              + "*",
+              + "Content-Type",
+              + "Content-MD5",
+              + "Content-Length",
+              + "Authorization",
+              + "x-oss-security-token",
             ]
           + allowed_methods = [
               + "GET",
@@ -34,13 +37,12 @@ Terraform will perform the following actions:
               + "HEAD",
             ]
           + allowed_origins = [
-              + "https://workbench.example.com",
-              + "https://www.example.com",
+              + "https://app.example.com/*",
+              + "https://www.example.com/*",
             ]
           + expose_headers  = [
               + "ETag",
               + "x-oss-request-id",
-              + "Content-Length",
             ]
           + max_age_seconds = 600
         }
@@ -48,7 +50,6 @@ Terraform will perform the following actions:
       + lifecycle_rule {
           + enabled = true
           + id      = "backups-tier-and-expire"
-            # (1 unchanged attribute hidden)
 
           + abort_multipart_upload {
               + days                = 7
@@ -69,14 +70,6 @@ Terraform will perform the following actions:
               + storage_class       = "IA"
                 # (1 unchanged attribute hidden)
             }
-        }
-
-      + referer_config {
-          + allow_empty = false
-          + referers    = [
-              + "https://workbench.example.com",
-              + "https://www.example.com",
-            ]
         }
 
       + server_side_encryption_rule {
@@ -109,7 +102,11 @@ Terraform will perform the following actions:
 
       + cors_rule {
           + allowed_headers = [
-              + "*",
+              + "Content-Type",
+              + "Content-MD5",
+              + "Content-Length",
+              + "Authorization",
+              + "x-oss-security-token",
             ]
           + allowed_methods = [
               + "GET",
@@ -117,13 +114,12 @@ Terraform will perform the following actions:
               + "HEAD",
             ]
           + allowed_origins = [
-              + "https://workbench.example.com",
-              + "https://www.example.com",
+              + "https://app.example.com/*",
+              + "https://www.example.com/*",
             ]
           + expose_headers  = [
               + "ETag",
               + "x-oss-request-id",
-              + "Content-Length",
             ]
           + max_age_seconds = 600
         }
@@ -131,7 +127,6 @@ Terraform will perform the following actions:
       + lifecycle_rule {
           + enabled = true
           + id      = "exports-expire-7d"
-            # (1 unchanged attribute hidden)
 
           + abort_multipart_upload {
               + days                = 3
@@ -142,14 +137,6 @@ Terraform will perform the following actions:
               + days                = 7
                 # (2 unchanged attributes hidden)
             }
-        }
-
-      + referer_config {
-          + allow_empty = false
-          + referers    = [
-              + "https://workbench.example.com",
-              + "https://www.example.com",
-            ]
         }
 
       + server_side_encryption_rule {
@@ -178,7 +165,11 @@ Terraform will perform the following actions:
 
       + cors_rule {
           + allowed_headers = [
-              + "*",
+              + "Content-Type",
+              + "Content-MD5",
+              + "Content-Length",
+              + "Authorization",
+              + "x-oss-security-token",
             ]
           + allowed_methods = [
               + "GET",
@@ -186,13 +177,12 @@ Terraform will perform the following actions:
               + "HEAD",
             ]
           + allowed_origins = [
-              + "https://workbench.example.com",
-              + "https://www.example.com",
+              + "https://app.example.com/*",
+              + "https://www.example.com/*",
             ]
           + expose_headers  = [
               + "ETag",
               + "x-oss-request-id",
-              + "Content-Length",
             ]
           + max_age_seconds = 600
         }
@@ -200,7 +190,6 @@ Terraform will perform the following actions:
       + lifecycle_rule {
           + enabled = true
           + id      = "media-noncurrent-version-expire-30d"
-            # (1 unchanged attribute hidden)
 
           + abort_multipart_upload {
               + days                = 7
@@ -210,14 +199,6 @@ Terraform will perform the following actions:
           + noncurrent_version_expiration {
               + days = 30
             }
-        }
-
-      + referer_config {
-          + allow_empty = false
-          + referers    = [
-              + "https://workbench.example.com",
-              + "https://www.example.com",
-            ]
         }
 
       + server_side_encryption_rule {
@@ -230,25 +211,61 @@ Terraform will perform the following actions:
         }
     }
 
-  # module.oss.alicloud_oss_bucket_public_access_block.this["backups"] will be created
+  # module.oss.alicloud_oss_bucket_public_access_block.this[0] will be created
   + resource "alicloud_oss_bucket_public_access_block" "this" {
       + block_public_access = true
-      + bucket              = "clawhunt-dev-backups"
+      + bucket              = "clawhunt-dev-media"
       + id                  = (known after apply)
     }
 
-  # module.oss.alicloud_oss_bucket_public_access_block.this["exports"] will be created
+  # module.oss.alicloud_oss_bucket_public_access_block.this[1] will be created
   + resource "alicloud_oss_bucket_public_access_block" "this" {
       + block_public_access = true
       + bucket              = "clawhunt-dev-exports"
       + id                  = (known after apply)
     }
 
-  # module.oss.alicloud_oss_bucket_public_access_block.this["media"] will be created
+  # module.oss.alicloud_oss_bucket_public_access_block.this[2] will be created
   + resource "alicloud_oss_bucket_public_access_block" "this" {
       + block_public_access = true
-      + bucket              = "clawhunt-dev-media"
+      + bucket              = "clawhunt-dev-backups"
       + id                  = (known after apply)
+    }
+
+  # module.oss.alicloud_oss_bucket_referer.this[0] will be created
+  + resource "alicloud_oss_bucket_referer" "this" {
+      + allow_empty_referer         = false
+      + allow_truncate_query_string = (known after apply)
+      + bucket                      = "clawhunt-dev-media"
+      + id                          = (known after apply)
+      + referer_list                = [
+          + "https://app.example.com/*",
+          + "https://www.example.com/*",
+        ]
+    }
+
+  # module.oss.alicloud_oss_bucket_referer.this[1] will be created
+  + resource "alicloud_oss_bucket_referer" "this" {
+      + allow_empty_referer         = false
+      + allow_truncate_query_string = (known after apply)
+      + bucket                      = "clawhunt-dev-exports"
+      + id                          = (known after apply)
+      + referer_list                = [
+          + "https://app.example.com/*",
+          + "https://www.example.com/*",
+        ]
+    }
+
+  # module.oss.alicloud_oss_bucket_referer.this[2] will be created
+  + resource "alicloud_oss_bucket_referer" "this" {
+      + allow_empty_referer         = false
+      + allow_truncate_query_string = (known after apply)
+      + bucket                      = "clawhunt-dev-backups"
+      + id                          = (known after apply)
+      + referer_list                = [
+          + "https://app.example.com/*",
+          + "https://www.example.com/*",
+        ]
     }
 
   # module.oss.alicloud_ram_policy.oss_app will be created
@@ -256,7 +273,7 @@ Terraform will perform the following actions:
       + attachment_count = (known after apply)
       + create_time      = (known after apply)
       + default_version  = (known after apply)
-      + description      = "对象存储最小权限：media/exports 前缀读写，backups 前缀只写（无删除动作）。"
+      + description      = "对象存储最小权限：media/exports 前缀读写，backups 前缀只写、不可删；读取由运维角色另授。"
       + document         = (known after apply)
       + force            = true
       + id               = (known after apply)
@@ -280,10 +297,6 @@ Terraform will perform the following actions:
                   + {
                       + Action   = [
                           + "oss:PutObject",
-                          + "oss:InitiateMultipartUpload",
-                          + "oss:UploadPart",
-                          + "oss:CompleteMultipartUpload",
-                          + "oss:ListMultipartUploadParts",
                         ]
                       + Effect   = "Allow"
                       + Resource = [
@@ -311,7 +324,7 @@ Terraform will perform the following actions:
       + role_name   = "clawhunt-app-dev"
     }
 
-Plan: 8 to add, 0 to change, 0 to destroy.
+Plan: 11 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
   + bucket_names    = {
@@ -329,8 +342,8 @@ Changes to Outputs:
 Warning: Argument is deprecated
 
   with module.oss.alicloud_oss_bucket.media,
-  on ..\..\modules\oss\main.tf line 20, in resource "alicloud_oss_bucket" "media":
-  20:   acl           = "private"
+  on ..\..\modules\oss\main.tf line 22, in resource "alicloud_oss_bucket" "media":
+  22:   acl           = "private"
 
 Field 'acl' has been deprecated since provider version 1.220.0. New resource
 'alicloud_oss_bucket_acl' instead.
