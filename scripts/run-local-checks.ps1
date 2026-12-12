@@ -76,9 +76,19 @@ try {
   Invoke-Logged "06-plan-assert.log" "python scripts/offline-check.py --plan plan.json --policy policies/oss-app-policy.json" {
     & $Python (Join-Path $app 'scripts\offline-check.py') --plan (Join-Path $envDev 'plan.json') --policy (Join-Path $app 'policies\oss-app-policy.json')
   }
+
+  # 自测用的固定 fixture 由当前 plan 重新生成，保证离线自测跑的是这份配置的真实展开结果。
+  Invoke-Logged "06b-fixtures.log" "python tools/make-fixtures.py" {
+    & $Python (Join-Path $app 'tools\make-fixtures.py')
+  }
 }
 finally {
   Pop-Location
+}
+
+# 离线自测：用仓库内 fixture 跑完整 check()，不需要 terraform、不访问云端。
+Invoke-Logged "09-self-test.log" "python scripts/offline-check.py --self-test" {
+  & $Python (Join-Path $app 'scripts\offline-check.py') '--self-test'
 }
 
 

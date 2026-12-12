@@ -74,6 +74,14 @@ Terraform will perform the following actions:
             }
         }
 
+      + referer_config {
+          + allow_empty = false
+          + referers    = [
+              + "https://app.example.com/*",
+              + "https://www.example.com/*",
+            ]
+        }
+
       + server_side_encryption_rule {
           + kms_master_key_id = "key-localcheck0001"
           + sse_algorithm     = "KMS"
@@ -142,6 +150,14 @@ Terraform will perform the following actions:
             }
         }
 
+      + referer_config {
+          + allow_empty = false
+          + referers    = [
+              + "https://app.example.com/*",
+              + "https://www.example.com/*",
+            ]
+        }
+
       + server_side_encryption_rule {
           + kms_master_key_id = "key-localcheck0001"
           + sse_algorithm     = "KMS"
@@ -204,6 +220,14 @@ Terraform will perform the following actions:
             }
         }
 
+      + referer_config {
+          + allow_empty = false
+          + referers    = [
+              + "https://app.example.com/*",
+              + "https://www.example.com/*",
+            ]
+        }
+
       + server_side_encryption_rule {
           + kms_master_key_id = "key-localcheck0001"
           + sse_algorithm     = "KMS"
@@ -233,18 +257,6 @@ Terraform will perform the following actions:
       + block_public_access = true
       + bucket              = "clawhunt-dev-backups"
       + id                  = (known after apply)
-    }
-
-  # module.oss.alicloud_oss_bucket_referer.media will be created
-  + resource "alicloud_oss_bucket_referer" "media" {
-      + allow_empty_referer         = false
-      + allow_truncate_query_string = (known after apply)
-      + bucket                      = "clawhunt-dev-media"
-      + id                          = (known after apply)
-      + referer_list                = [
-          + "https://app.example.com/*",
-          + "https://www.example.com/*",
-        ]
     }
 
   # module.oss.alicloud_ram_policy.oss_app will be created
@@ -304,7 +316,7 @@ Terraform will perform the following actions:
       + role_name   = "clawhunt-app-dev"
     }
 
-Plan: 9 to add, 0 to change, 0 to destroy.
+Plan: 8 to add, 0 to change, 0 to destroy.
 
 Warning: Argument is deprecated
 
@@ -315,7 +327,7 @@ Warning: Argument is deprecated
 Field 'acl' has been deprecated since provider version 1.220.0. New resource
 'alicloud_oss_bucket_acl' instead.
 
-(and 2 more similar warnings elsewhere)
+(and 5 more similar warnings elsewhere)
 
 ─────────────────────────────────────────────────────────────────────────────
 

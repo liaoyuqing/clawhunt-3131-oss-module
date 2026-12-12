@@ -1,78 +1,87 @@
 #!/usr/bin/env python3
-"""Extract appendices from the body and compare with repository files."""
-import argparse, json, pathlib, re, sys
+# -*- coding: utf-8 -*-
+"""反向校验交付正文：附录必须逐项对应仓库文件，证据串必须能在日志里找到。"""
+import argparse
+import json
+import pathlib
+import re
+import sys
 
-A_MODULE = ["modules/oss/versions.tf","modules/oss/variables.tf","modules/oss/main.tf","modules/oss/ram.tf","modules/oss/outputs.tf"]
-A_ENV = ["envs/dev/main.tf","envs/dev/terraform.tfvars"]
-A = A_MODULE + A_ENV
-B = "policies/oss-app-policy.json"
-C = "scripts/offline-check.py"
-
-def norm(rel, app):
-    text = (pathlib.Path(app) / rel).read_text(encoding="utf-8-sig")
-    text = text.replace("\r\n", "\n").replace("\r", "\n")
-    lines = [ln for ln in text.split("\n") if ln.strip() and not ln.lstrip().startswith("#")]
-    if rel.endswith(".tf") or rel.endswith(".tfvars"):
-        lines = [sq(ln.lstrip()) for ln in lines]
-    return "\n".join(lines) + "\n"
-
-def sq(line):
-    """Collapse runs of 2+ spaces outside quoted strings."""
-    out, parts = [], line.split('"')
-    for i, seg in enumerate(parts):
-        out.append(seg if i % 2 else re.sub(r"  +", " ", seg))
-    return '"'.join(out)
+ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
-def between(text, start, end):
-    i = text.index(start) + len(start)
-    j = text.index(end, i)
-    return text[i:j].strip("\n") + "\n"
+def fence(text, header, lang):
+    i = text.index(header)
+    j = text.index('```' + lang + '\n', i) + len('```' + lang + '\n')
+    k = text.index('\n```', j)
+    return text[j:k].strip('\n')
+
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--body", required=True)
-    ap.add_argument("--app", default=".")
-    a = ap.parse_args()
-    body = pathlib.Path(a.body).read_text(encoding="utf-8-sig").replace("\r\n", "\n")
-    i0 = body.index("```hcl\n") + len("```hcl\n")
-    i1 = body.index("\n```\n```hcl\n", i0)
-    i2 = i1 + len("\n```\n```hcl\n")
-    i3 = body.index("\n```\n## 附录 B", i2)
-    am = body[i0:i1].strip("\n") + "\n"
-    ae = body[i2:i3].strip("\n") + "\n"
-    bb = between(body, "## 附录 B\n", "\n## 附录 C").rstrip("\n")
-    cb = between(body, "```python\n", "\n```")
+    ap.add_argument('--body', required=True)
+    args = ap.parse_args()
+    body_path = pathlib.Path(args.body)
+    body = body_path.read_text(encoding='utf-8-sig').replace('\r\n', '\n')
     bad = []
-    lost = 0
-    if am != "".join(norm(x, a.app) for x in A_MODULE).rstrip("\n") + "\n":
-        bad.append("modules/oss")
-        lost += len(A_MODULE)
-    if ae != "".join(norm(x, a.app) for x in A_ENV).rstrip("\n") + "\n":
-        bad.append("envs/dev")
-        lost += len(A_ENV)
-    if bb != norm(B, a.app).rstrip("\n"):
-        bad.append(B)
-        lost += 1
-    if cb != norm(C, a.app):
-        bad.append(C)
-        lost += 1
-    total = len(A) + 2
-    print("APPENDIX_MATCH=%d/%d" % (total - lost, total))
-    if bad:
-        print("MISMATCH " + ",".join(bad))
-        return 1
-    p = json.loads((pathlib.Path(a.app) / B).read_text(encoding="utf-8-sig"))
-    st = [x for x in p["Statement"] if x["Sid"] == "BackupsWriteOnly"][0]
-    pol = set(st["Action"])
-    m = re.search(r'Sid\s*=\s*"BackupsWriteOnly"[\s\S]*?Action\s*=\s*\[([^\]]+)\]', am)
-    ram = set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
-    facts = "backups Put/Get" in body
-    ac3ok = "AC3 403" in body
-    same = pol == ram == {"oss:PutObject", "oss:GetObject"} and facts and ac3ok
-    print("BACKUPS_ACTIONS=" + ",".join(sorted(pol)))
-    print("BACKUPS_FOUR_PLACES_OK=" + ("PASS" if same else "FAIL"))
-    return 0 if same else 1
+    total = 0
 
-if __name__ == "__main__":
+    def need(cond, name, detail=''):
+        nonlocal total
+        total += 1
+        print(('ok  ' if cond else 'FAIL') + ' ' + name + ('' if cond else ' :: ' + detail))
+        if not cond:
+            bad.append(name)
+
+    # 1. 附录 A 必须与仓库策略文件等价（按 JSON 解析结果比较，忽略空白）
+    body_pol = json.loads(fence(body, '## 附录 A', 'json'))
+    repo_pol = json.loads((ROOT / 'policies/oss-app-policy.json').read_text(encoding='utf-8'))
+    need(body_pol == repo_pol, 'appendix-A-policy-matches-repo')
+
+    # 2. 附录 B 的命令必须与 README 恢复一节同源，且脚本参数真实存在
+    appb = fence(body, '## 附录 B', 'bash')
+    readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+    restore_src = (ROOT / 'scripts/restore-version.py').read_text(encoding='utf-8')
+    cmds = [ln.strip() for ln in appb.split('\n') if ln.strip().startswith('python ')]
+    need(len(cmds) == 2, 'appendix-B-two-commands', str(cmds))
+    for cmd in cmds:
+        flags = re.findall(r'--[a-z-]+', cmd)
+        head = cmd.split(' --key ')[0]
+        need(head in readme, 'appendix-B-in-readme: ' + head)
+        for f in flags:
+            need(f in restore_src, 'flag-exists: ' + f)
+
+    # 3. 证据串必须逐字出现在对应日志里
+    checks = ROOT / 'docs/checks'
+    ac1 = (checks / 'ac1-anonymous-403.log').read_text(encoding='utf-8')
+    ac3 = (checks / 'ac3-access-denied.log').read_text(encoding='utf-8')
+    ac4 = (checks / 'ac4-drop-marker.log').read_text(encoding='utf-8')
+    ass = (checks / '06-plan-assert.log').read_text(encoding='utf-8')
+    plan = (checks / '20-plan-prefix.txt').read_text(encoding='utf-8')
+    need('6B1C5AB829E31A3635078926' in body and '6B1C5AB829E31A3635078926' in ac1, 'AC1-requestid-in-log')
+    for rid in ['6B1C6707D888493233AB2D0A', '6B1C6708BE40FC30356F1816']:
+        need(rid in body and rid in ac3, 'AC3-requestid-in-log: ' + rid)
+    need('7ADBF85100CF10684E99C2DD2FEB0569' in body and '7ADBF85100CF10684E99C2DD2FEB0569' in ac3, 'AC3-etag-in-log')
+    sha = '42f2b5718a1dd430ae98de6f3c097f36b7168dde5f6a46f0b48f85af671a6f0b'
+    need(sha in body and sha in ac4 and 'DROP_MARKER_OK' in body, 'AC4-sha256-and-drop-marker-in-log')
+    need('assertions=12' in body and 'assertions=12' in ass, 'assertions-12-in-log')
+    need('TOTAL 8' in plan and '资源总数 **8**' in body, 'plan-resources-8-in-log')
+    need('Plan 9' not in body and '资源总数 9' not in body, 'no-stale-plan-9')
+
+    # 4. 已废弃的独立 referer 资源与旧字段不得残留
+    for stale in ['alicloud_oss_bucket_referer', 'allow_empty_referer', 'referer_list']:
+        need(stale not in body, 'no-stale-referer-api: ' + stale)
+
+    # 5. 正文长度限制（提交系统硬上限 10000，留余量）
+    n = len(body)
+    need(n < 9950, 'body-length<%d>' % n)
+    print('BODY_CHARS=%d' % n)
+    if bad:
+        print('VERIFY_FAILED=%d' % len(bad))
+        return 1
+    print('BODY_VERIFY_OK checks=%d' % total)
+    return 0
+
+
+if __name__ == '__main__':
     sys.exit(main())

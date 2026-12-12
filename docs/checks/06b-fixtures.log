@@ -1,0 +1,3 @@
+﻿# command: python tools/make-fixtures.py
+fixtures written 405
+EXIT=0

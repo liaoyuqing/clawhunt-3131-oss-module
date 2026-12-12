@@ -1,0 +1,16 @@
+﻿# command: python scripts/offline-check.py --self-test
+ok 1: 3 buckets, private ACL, KMS key and CORS origins wired from variables
+ok 2: versioning enabled on media/backups, off on exports
+ok 3: exports lifecycle: 7d expiration under app/exports/, 3d abort
+ok 4: media lifecycle: noncurrent versions expire in 30d, no current-version expiry
+ok 5: backups lifecycle: IA 30d, Archive 180d, noncurrent expiry 30d under app/backups/
+ok 6: public access blocked on all three buckets
+ok 7: all three buckets carry referer_config(allow_empty=false, referers=cors_origins)
+ok 8: exactly one RAM policy resource planned
+ok 9: RAM statements: media/exports read-write-delete, backups write+read only
+ok 10: RAM resources scoped to the three bucket ARNs and their app/ prefixes
+ok 11: policy attached to the role passed in as app_role_name
+ok 12: policies/oss-app-policy.json renders byte-for-byte equal to the planned policy document
+OFFLINE_CHECK_OK assertions=12 failed=0
+SELFTEST_ASSERTIONS=12 SELFTEST_OK
+EXIT=0

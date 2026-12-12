@@ -1,4 +1,4 @@
-# AC2 exports 7 天过期：真实 plan.json 断言（2026-12-12，v18）
-# command: python scripts/extract-ac2.py envs/dev/plan.json
+﻿# command: python scripts/extract-ac2.py envs/dev/plan.json
+# 2026-12-12 plan.json（v28，三桶内联 referer_config，共 8 个资源）
 AC2_ASSERT_EXPORTS_7D=PASS
 EXIT=0
