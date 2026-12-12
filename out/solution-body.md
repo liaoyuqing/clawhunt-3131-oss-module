@@ -134,7 +134,7 @@ v2      sha256=42f2b5718a1dd430ae98de6f3c097f36b7168dde5f6a46f0b48f85af671a6f0b
 | terraform init -backend=false / terraform validate | EXIT=0（02-init.log / 03-validate.log） |
 | terraform plan -out tfplan.bin → terraform show -json | EXIT=0，8 个资源（04 / 05） |
 | python scripts/offline-check.py --plan envs/dev/plan.json --policy policies/oss-app-policy.json | 12 条断言全过，EXIT=0（06） |
-| python scripts/offline-check.py --self-test | SELFTEST_ASSERTIONS=12 SELFTEST_OK（09） |
+| python scripts/offline-check.py --self-test | SELFTEST_ASSERTIONS=12 SELFTEST_OK（09；断言 12 先用 plan 的 prefix/env 代入模板变量，再逐字比较） |
 | python scripts/offline-sim.py | POLICY_SIM_OK cases=4、RESTORE_SIM_OK cases=2（21） |
 | python scripts/extract-ac2.py envs/dev/plan.json | AC2_ASSERT_EXPORTS_7D=PASS（ac2） |
 | bash -n scripts/verify-oss-ac.sh | EXIT=0（07-bash-syntax.log） |
@@ -155,9 +155,9 @@ plan 用每次随机生成的临时凭据（`$env:ALICLOUD_ACCESS_KEY = "local-c
 
 ## 五、已知边界
 
-- 不建 KMS 密钥、不建 RAM 角色：kms_key_id 与 app_role_name 由账号侧提供，模块只引用。
+- 不建 KMS 密钥、不建 RAM 角色：kms_key_id 与 app_role_name 由账号侧提供，模块只引用。SSE-KMS 的数据密钥由 OSS 服务代调用 KMS，应用角色需在 KMS key policy 里被授予 kms:Decrypt/GenerateDataKey（账号侧密钥策略，订单只要求 OSS 桶策略，模块不代建）。
 - provider 2.3.0 把桶级 `acl` 标记为 deprecated（建议 `alicloud_oss_bucket_acl`），plan 有 6 条弃用警告；acl=private 在创建时一次设定，PAB 紧随其后创建，不存在先公开窗口，升级时按资源替换即可。
-- 角色粒度：策略附加到 var.app_role_name，只含 Allow，越权即隐式 Deny（AC3 真实角色已验证）；加显式 Deny 会与其他策略叠加冲突。不同服务各传不同角色名即可隔离。
+- 角色粒度：策略附加到 var.app_role_name，只含 Allow，越权即隐式 Deny（AC3 真实角色已验证）；加显式 Deny 会与其他策略叠加冲突。不同服务各传不同角色名即可隔离。桶名与对象前缀由 var.prefix/var.env 决定：prefix-env-{media|exports|backups}、app/{usage}/；AC 日志里的 ac1-… 是本次验证桶名。
 - 防盗链只对匿名访问生效：官方文档明确带 Authorization 头的签名调用不受 Referer 规则限制（见 docs/checks/referer-semantics.log），所以 backups 的后端写入/归档不受影响，AK 签名的 SDK 也不必补 Referer；匿名浏览器请求 Referer 为空或不在白名单时才返回 403。模块不为任何桶开空 Referer 例外，否则「禁止空 Referer」验收不成立。
 - 转 Archive 后读取需先 Restore；低频/归档有最短存储期，30/180 天取值已满足。
 - 云端 AC1/AC3/AC4 需真实账号执行；本地链只覆盖 plan 与脚本逻辑。
@@ -178,49 +178,6 @@ python scripts/restore-version.py --bucket clawhunt-dev-media --key app/media/re
 # 次路径：把指定历史版本写回为当前版本
 python scripts/restore-version.py --bucket clawhunt-dev-media --key app/media/report.pdf --version-id <versionId>
 ```
-## 附录 C · 核心 Terraform（modules/oss/main.tf 摘录：media 桶与阻止公共访问）
+## 附录 C · 核心 Terraform
 
-```hcl
-resource "alicloud_oss_bucket" "media" {
-  bucket        = local.bucket_media
-  acl           = "private"
-  force_destroy = false
-
-  versioning { status = "Enabled" }
-
-  server_side_encryption_rule {
-    sse_algorithm     = "KMS"
-    kms_master_key_id = var.kms_key_id
-  }
-
-  lifecycle_rule {
-    id      = "media-noncurrent-version-expire-30d"
-    enabled = true
-    noncurrent_version_expiration { days = 30 }
-    abort_multipart_upload { days = 7 }
-  }
-
-  cors_rule {
-    allowed_origins = var.cors_origins
-    allowed_methods = ["GET", "PUT", "HEAD"]
-    allowed_headers = ["Content-Type", "Content-MD5", "Content-Length", "Authorization", "x-oss-security-token"]
-    expose_headers  = ["ETag", "x-oss-request-id"]
-    max_age_seconds = 600
-  }
-
-  referer_config {
-    allow_empty = false
-    referers    = var.cors_origins
-  }
-}
-
-# 三个桶共用的 PAB 定义（count=3）
-resource "alicloud_oss_bucket_public_access_block" "this" {
-  count               = 3
-  bucket              = local.buckets[count.index]
-  block_public_access = true
-}
-```
-
-exports 桶把 lifecycle_rule 换成 prefix=app/exports/ + expiration.days=7 + abort 3 天且不开启版本控制；
-backups 桶开版本控制、prefix=app/backups/、transitions 30 天 IA / 180 天 Archive、旧版本 30 天清理。
+完整 modules/oss/main.tf（三桶、PAB、CORS、referer、生命周期）与 ram.tf 见仓库 main 分支；正文附录 A 的策略与其 jsonencode 结果一致，断言 12 已校验。
