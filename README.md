@@ -107,6 +107,8 @@ backups 前缀可读可写、不可删：`GetObject` 用于校验与恢复读取
 
 media 与 backups 开了版本控制，删除只会产生 delete marker，覆盖只会产生新版本，旧内容都还在。恢复顺序如下：
 
+`--drop-delete-marker` 是删除当前 delete marker，使对象回退到最近一个未被删除的版本（OSS 版本控制标准语义）；`--version-id <id>` 是把指定历史版本内容写回当前 key 的非破坏性路径，两条命令都给，AC4 证据用前者。
+
 ```bash
 export OSS_ACCESS_KEY_ID=...        # 或 ALICLOUD_ACCESS_KEY / ALICLOUD_SECRET_KEY
 export OSS_ACCESS_KEY_SECRET=...

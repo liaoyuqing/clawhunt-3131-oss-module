@@ -8,3 +8,5 @@ plan-*.json
 !docs/checks/plan-fixture.json
 *.tfstate
 *.tfstate.backup
+__pycache__/
+*.pyc

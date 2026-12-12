@@ -1,3 +1,5 @@
+# --drop-delete-marker: 删除当前 delete marker，对象回退到最近未删除版本（OSS 版本控制标准语义）。
+# --version-id: 读取指定历史版本并写回当前 key，非破坏性恢复。
 import hashlib
 import os
 import sys
