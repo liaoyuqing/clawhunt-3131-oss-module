@@ -70,8 +70,8 @@ try {
     & $Terraform show -json tfplan.bin | Set-Content -Path (Join-Path $envDev 'plan.json') -Encoding utf8
     "plan.json written"
   }
-  Invoke-Logged "06-plan-assert.log" "python scripts/offline-check.py plan.json policies/oss-app-policy.json" {
-    & $Python (Join-Path $app 'scripts\offline-check.py') (Join-Path $envDev 'plan.json') (Join-Path $app 'policies\oss-app-policy.json')
+  Invoke-Logged "06-plan-assert.log" "python scripts/offline-check.py --plan plan.json --policy policies/oss-app-policy.json" {
+    & $Python (Join-Path $app 'scripts\offline-check.py') --plan (Join-Path $envDev 'plan.json') --policy (Join-Path $app 'policies\oss-app-policy.json')
   }
 }
 finally {

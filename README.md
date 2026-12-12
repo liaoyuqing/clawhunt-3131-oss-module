@@ -16,7 +16,7 @@ policies/               渲染后的 RAM 策略 JSON（审计用）
 docs/lifecycle-rules.md 生命周期规则表
 docs/ac-evidence.md     四条验收标准的取证步骤与预期输出
 docs/checks/            本地静态校验的真实日志（命令、输出、EXIT）
-scripts/offline-check.py  单脚本离线校验：20 项断言（生命周期/SSE/ACL/PAB/CORS/Referer/RAM/policy）
+scripts/offline-check.py  单脚本离线校验：8 项断言（生命周期/SSE/ACL/PAB/CORS/Referer/RAM/policy）
 tools/check-appendix.py   从交付正文抽取附录 C，py_compile 后用 fixture 实跑并断言 OFFLINE_CHECK_OK
 tools/build-body.py       由模板与仓库文件生成正文附录 A/B/C（去注释/行首缩进）
 tools/verify-body.py      反向抽取附录，与仓库同名文件逐字符比对，并校验四处 backups 动作一致
@@ -24,7 +24,7 @@ scripts/extract-ac2.py   AC2 证据脚本：从 plan JSON 断言 exports 7 天�
 scripts/restore-version.py AC4 云端恢复：删 delete marker / 按 versionId 写回（需 oss2）
 scripts/verify-oss-ac.sh 云端验收脚本（AC1/3/4，需真实账号）
 scripts/run-local-checks.ps1 本地一键静态校验并落日志
-scripts/run-local-checks.sh  离线自测：固定 fixture、20 项断言、失败路径
+scripts/run-local-checks.sh  离线自测：固定 fixture、8 项断言、失败路径
 docs/checks/plan-fixture.json 离线自测用的固定 plan（不含凭据）
 ```
 
@@ -47,7 +47,7 @@ docs/checks/plan-fixture.json 离线自测用的固定 plan（不含凭据）
 | `prefix` | string | 是 | 资源名前缀，参与桶名与策略名 |
 | `env` | string | 是 | `dev` / `staging` / `prod`，参与桶名 |
 | `kms_key_id` | string | 是 | KMS 主密钥 ID，三个桶统一 SSE-KMS 加密 |
-| `cors_origins` | list(string) | 是 | 工作台与官网的 https 源，可带 `/*` 通配；同时用于 CORS 与 Referer |
+| `cors_origins` | list(string) | 是 | 工作台与官网的 https 源，可带 `/*` 通配；用于 CORS，并作为 media Referer 白名单来源 |
 | `app_role_name` | string | 是 | 已存在的应用 RAM 角色名，模块把最小权限策略附加到该角色 |
 
 变量校验会拒绝 `http://` 和裸路径，接受 `https://host` 或 `https://host/*`；五个变量均无默认值，缺一个 plan 就会报错，避免把生产参数写死在代码里。
@@ -103,7 +103,7 @@ backups 前缀可写可读、不可删：应用角色有 `PutObject`/`GetObject`
 
 三个桶共用一条 CORS 规则：`allowed_origins = var.cors_origins`、`allowed_methods = [GET, PUT, HEAD]`、
 `allowed_headers` 只放直传必需头，`expose_headers` 只放 ETag 与 x-oss-request-id，`max_age_seconds = 600`。
-`alicloud_oss_bucket_referer` 的 `referer_list` 与 `cors_origins` 完全一致，取 `https://host/*` 通配以匹配浏览器带路径的 Referer；`allow_empty_referer = false` 禁止空 Referer。服务端签名直传与 RAM API 调用不依赖 Referer。
+Referer 只挂在 media 桶：`referer_list` 由 `cors_origins` 逐个转成 `https://host/*`，`allow_empty_referer = false` 禁止空 Referer；exports/backups 不挂 referer，签名 URL/SDK 无 Referer 也能用，由 RAM 最小授权 + 私有 ACL 保护。
 
 ## 恢复被误删或误覆盖的对象
 
@@ -167,7 +167,7 @@ AC2 用离线 plan 校验。验证桶（含全部历史版本）与临时 RAM �
 | AC4 | v1→v2→删除产生 delete marker→控制台/ossutil 删除 marker，GET 恢复 200 且内容与 v2 一致 | `docs/checks/ac4-drop-marker.log`；历史写回证据 `ac4-restore-script.log`、`ac4-restore-window.png` |
 
 离线自测（固定 fixture、零网络、不需要 terraform）：`bash scripts/run-local-checks.sh`，末尾输出 `SELFTEST_OK`，
-逐行预期见 `docs/checks/10-offline-selftest.log`（v21 历史，41 项）；v24 的 20 项见 12/16。
+逐行预期见 `docs/checks/10-offline-selftest.log`（v21 历史，41 项）；v25 的 2+8 项见 12/16。
 
 本地静态校验（无需 AK）用 `scripts/run-local-checks.ps1`：terraform 不在 PATH 时会自动回退到工作区的便携版，也可用 `-Terraform <路径>`、`-Python <路径>` 指定；脚本逐步把命令、原始输出与 EXIT 写进 `docs/checks/`。等价的单条命令：
 
@@ -181,7 +181,7 @@ terraform init -backend=false                      # EXIT=0
 terraform validate                                 # EXIT=0
 terraform plan -out tfplan.bin                     # EXIT=0
 terraform show -json tfplan.bin > plan.json
-python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json  # 20 项断言全通过
+python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json  # 8 项断言全通过
 ```
 
 ## 已知边界

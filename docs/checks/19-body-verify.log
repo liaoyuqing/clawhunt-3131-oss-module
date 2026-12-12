@@ -1,5 +1,4 @@
-# 19 body verify v24
-python tools/verify-body.py --body E:\AI接单\Clawhunt-2\delivery\solutions\Kestrel\3131-v24.md --app .
+# v25 verify-body.py
 APPENDIX_MATCH=9/9
 BACKUPS_ACTIONS=oss:GetObject,oss:PutObject
 BACKUPS_FOUR_PLACES_OK=PASS

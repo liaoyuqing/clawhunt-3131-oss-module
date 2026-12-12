@@ -18,6 +18,7 @@ A = [
     "envs/dev/terraform.tfvars",
 ]
 B = "policies/oss-app-policy.json"
+BSUM = "policies/oss-app-policy.json：media/exports Put/Get/Del，backups Put/Get"
 C = "scripts/offline-check.py"
 
 def norm(rel, app):
@@ -39,11 +40,11 @@ def main():
     a = ap.parse_args()
     tpl = pathlib.Path(a.template).read_text(encoding="utf-8")
     body = tpl.replace("{{APPENDIX_A}}", "\n".join(block(x, a.app) for x in A))
-    body = body.replace("{{APPENDIX_B}}", norm(B, a.app).rstrip("\n"))
+    body = body.replace("{{APPENDIX_B}}", BSUM.rstrip("\n"))
     body = body.replace("{{APPENDIX_C}}", norm(C, a.app).rstrip("\n"))
     pathlib.Path(a.out).write_text(body, encoding="utf-8", newline="\n")
     a_len = sum(len(norm(x, a.app)) for x in A)
-    b_len = len(norm(B, a.app))
+    b_len = len(BSUM)
     c_len = len(norm(C, a.app))
     print("BUILD_OK chars=%d A=%d B=%d C=%d" % (len(body), a_len, b_len, c_len))
 

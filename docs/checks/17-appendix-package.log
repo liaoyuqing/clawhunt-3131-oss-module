@@ -1,16 +1,9 @@
-# 17 appendix package standalone (extracted from v24 appendix A)
-# dir: tools/_tmp/v24app
-# package: modules/oss/{versions,variables,main,ram,outputs}.tf + envs/dev/{main.tf,terraform.tfvars}
-
-## terraform init -backend=false
-Initializing modules...
-- oss in ..\..\modules\oss
-Installed aliyun/alicloud v2.3.0
-Terraform has been successfully initialized!
-EXIT=0
-## terraform validate
-Success! The configuration is valid, but there were some validation warnings as shown above.
-EXIT=0
-## terraform plan
-Plan: 11 to add, 0 to change, 0 to destroy.
-EXIT=0
+# v25 附录 A 抽成独立包后 terraform
+tools/_tmp/v25app/envs/dev
+terraform init -backend=false
+INIT=0
+terraform validate
+VALIDATE=0
+terraform plan -input=false -out t.plan
+PLAN=0
+# 资源数 9：3 桶 + 3 PAB + 1 media Referer + RAM policy + attachment

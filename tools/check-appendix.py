@@ -20,11 +20,11 @@ def main():
         except Exception as e:
             print("PY_COMPILE_FAIL", e)
             return 1
-        r = subprocess.run([sys.executable, str(f), sys.argv[2], sys.argv[3]],
+        r = subprocess.run([sys.executable, str(f), "--plan", sys.argv[2], "--policy", sys.argv[3]],
                            capture_output=True, text=True)
         lines = (r.stdout + r.stderr).strip().splitlines()
         print("\n".join(lines[-3:]))
-        if r.returncode != 0 or not lines or lines[-1] != "OFFLINE_CHECK_OK":
+        if r.returncode != 0 or not lines or not lines[-1].startswith("OFFLINE_CHECK_OK"):
             print("APPENDIX_CHECK_FAIL")
             return 1
     print("APPENDIX_CHECK_OK")

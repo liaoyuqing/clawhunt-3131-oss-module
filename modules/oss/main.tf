@@ -7,8 +7,9 @@ locals {
   buckets        = [local.bucket_media, local.bucket_exports, local.bucket_backups]
 
   # 应用只在这三个对象前缀下读写，前缀之外一律不授权。
-  app_prefix  = "app"
-  policy_name = "${local.name_prefix}-oss-app-access"
+  app_prefix      = "app"
+  referer_origins = [for o in var.cors_origins : "https://${trimprefix(trimsuffix(o, "/*"), "https://")}/*"]
+  policy_name     = "${local.name_prefix}-oss-app-access"
 
   allowed_methods = ["GET", "PUT", "HEAD"]
   allowed_headers = ["Content-Type", "Content-MD5", "Content-Length", "Authorization", "x-oss-security-token"]
@@ -54,7 +55,7 @@ resource "alicloud_oss_bucket" "media" {
 
 }
 
-# exports：桶级规则覆盖全部对象；7 天后自动删除，abort 3 天；不保留历史版本。
+# exports：仅 app/exports/ 前缀；7 天后自动删除，abort 3 天；不保留历史版本。
 resource "alicloud_oss_bucket" "exports" {
   bucket        = local.bucket_exports
   acl           = "private"
@@ -68,6 +69,8 @@ resource "alicloud_oss_bucket" "exports" {
   lifecycle_rule {
     id      = "exports-expire-7d"
     enabled = true
+
+    prefix = "${local.app_prefix}/exports/"
 
     expiration {
       days = 7
@@ -88,7 +91,7 @@ resource "alicloud_oss_bucket" "exports" {
 
 }
 
-# backups：桶级规则覆盖全部对象；我们自己的写入约定仍是 app/backups/。
+# backups：仅 app/backups/ 前缀；我们的写入约定与规则前缀一致。
 # transition 作用于 current 版本（30 天 IA / 180 天 Archive）；
 # noncurrent_version_expiration 作用于旧版本（30 天清理）——两者作用对象不同，不是冲突。
 # 转 Archive 后读取需先 Restore。
@@ -109,6 +112,8 @@ resource "alicloud_oss_bucket" "backups" {
   lifecycle_rule {
     id      = "backups-tier-and-expire"
     enabled = true
+
+    prefix = "${local.app_prefix}/backups/"
 
     transitions {
       days          = 30
@@ -148,9 +153,8 @@ resource "alicloud_oss_bucket_public_access_block" "this" {
 }
 
 # Referer 白名单：只允许 var.cors_origins 中的站点；禁止空 Referer。
-resource "alicloud_oss_bucket_referer" "this" {
-  count               = 3
-  bucket              = local.buckets[count.index]
+resource "alicloud_oss_bucket_referer" "media" {
+  bucket              = local.bucket_media
   allow_empty_referer = false
-  referer_list        = var.cors_origins
+  referer_list        = local.referer_origins
 }

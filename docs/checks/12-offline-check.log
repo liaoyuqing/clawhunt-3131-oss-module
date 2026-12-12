@@ -1,21 +1,18 @@
-# 12 offline-check v24
-# 20 structured assertions: bucket/ACL/SSE/CORS, versioning, lifecycle, PAB, referer, RAM policy, attachment
+# v25 离线校验（2026-12-12）
+# 命令与真实输出；EXIT 来自 $LASTEXITCODE
+cd app
+python scripts/offline-check.py --self-test
+SELFTEST_ASSERTIONS=2 FAILED=0
+SELFTEST_OK
+SELF_EXIT=0
 
+python scripts/offline-check.py --plan envs/dev/plan.json --policy policies/oss-app-policy.json
+OFFLINE_CHECK_OK assertions=8 failed=0
+REAL_EXIT=0
+
+python -m py_compile scripts/offline-check.py
+COMPILE_EXIT=0
+
+# 正文字符（delivery-lint）
 CHARS=9949
-BODY_HEAD=345
-C=2787
-
-## real plan
-python scripts/offline-check.py envs/dev/plan.json policies/oss-app-policy.json
-20 assertions, 0 failed
-OFFLINE_CHECK_OK
-EXIT=0
-## fixture
-python scripts/offline-check.py docs/checks/plan-fixture.json policies/oss-app-policy.json
-20 assertions, 0 failed
-OFFLINE_CHECK_OK
-EXIT=0
-## ac2
-python scripts/extract-ac2.py envs/dev/plan.json
-AC2_ASSERT_EXPORTS_7D=PASS
-EXIT=0
+PLAN_RESOURCES=9

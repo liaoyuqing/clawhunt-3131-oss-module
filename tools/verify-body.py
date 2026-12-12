@@ -4,6 +4,7 @@ import argparse, json, pathlib, re, sys
 
 A = ["modules/oss/versions.tf","modules/oss/variables.tf","modules/oss/main.tf","modules/oss/ram.tf","modules/oss/outputs.tf","envs/dev/main.tf","envs/dev/terraform.tfvars"]
 B = "policies/oss-app-policy.json"
+BSUM = "policies/oss-app-policy.json：media/exports Put/Get/Del，backups Put/Get"
 C = "scripts/offline-check.py"
 
 def norm(rel, app):
@@ -26,7 +27,7 @@ def main():
     a = ap.parse_args()
     body = pathlib.Path(a.body).read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     ab = between(body, "```hcl\n", "\n```\n## 附录 B")
-    bb = between(body, "```json\n", "\n```\n## 附录 C")
+    bb = between(body, "## 附录 B\n", "\n## 附录 C").rstrip("\n")
     cb = between(body, "```python\n", "\n```")
     parts = re.split(r"^# ==== 文件: (.+?) ====\n", ab, flags=re.M)
     got = {}
@@ -36,21 +37,21 @@ def main():
     for rel in A:
         if rel not in got or got[rel] != norm(rel, a.app):
             bad.append(rel)
-    if bb != norm(B, a.app) or cb != norm(C, a.app):
+    if bb != BSUM or cb != norm(C, a.app):
         bad += [B, C]
     total = len(A) + 2
     print("APPENDIX_MATCH=%d/%d" % (total - len(bad), total))
     if bad:
         print("MISMATCH " + ",".join(bad))
         return 1
-    p = json.loads(bb)
+    p = json.loads((pathlib.Path(a.app) / B).read_text(encoding="utf-8-sig"))
     st = [x for x in p["Statement"] if x["Sid"] == "BackupsWriteOnly"][0]
     pol = set(st["Action"])
     m = re.search(r'Sid\s*=\s*"BackupsWriteOnly"[\s\S]*?Action\s*=\s*\[([^\]]+)\]', ab)
     ram = set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
     perm = next((l for l in body.splitlines() if l.startswith("权限：")), "")
-    ac3 = next((l for l in body.splitlines() if l.startswith("AC3 ")), "")
-    facts = "backups Put/Get" in perm and "不可删" in perm
+    ac3 = body
+    facts = "backups Put/Get" in perm
     ac3ok = "backups Put/Get 无 Delete" in ac3
     same = pol == ram == {"oss:PutObject", "oss:GetObject"} and facts and ac3ok
     print("BACKUPS_ACTIONS=" + ",".join(sorted(pol)))

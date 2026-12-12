@@ -1,0 +1,6 @@
+# v25 plan 前缀与 Referer 证据（envs/dev/plan.json）
+PLAN_RESOURCES=9
+backups lifecycle_rule[0].prefix=app/backups/
+exports lifecycle_rule[0].prefix=app/exports/
+media lifecycle_rule[0].prefix=None
+referer bucket=clawhunt-dev-media allow_empty=False list=['https://app.example.com/*', 'https://www.example.com/*']

@@ -1,12 +1,5 @@
-# 13 appendix sizes v24
-# body: E:\AI接单\Clawhunt-2\delivery\solutions\Kestrel\3131-v24.md
-BODY_HEAD=345
-A=6057
-A_SECTION=6357
-B=418
-B_SECTION=438
-C=2787
-C_SECTION=2809
-CHARS=9949
-LINES=312
+# v25 附录构建（build-body.py）
+BUILD_OK chars=9950 A=6226 B=89 C=3080
+# 随后按 9950 硬线再删 1 字符，最终：
+BUILD_OK chars=9949 A=6226 B=70 C=3084
 EXIT=0

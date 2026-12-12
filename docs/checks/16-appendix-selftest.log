@@ -1,8 +1,11 @@
-# 16 appendix self-test v24
-## command
-python tools/check-appendix.py 3131-v24.md envs/dev/plan.json policies/oss-app-policy.json
-
-20 assertions, 0 failed
-OFFLINE_CHECK_OK
+# v25 从正文附录 C 抽取脚本实跑
+python tools/check-appendix.py .../3131-v25.md envs/dev/plan.json policies/oss-app-policy.json
+OFFLINE_CHECK_OK assertions=8 failed=0
 APPENDIX_CHECK_OK
+EXIT=0
+
+# 自测入口（脚本本体）
+python scripts/offline-check.py --self-test
+SELFTEST_ASSERTIONS=2 FAILED=0
+SELFTEST_OK
 EXIT=0

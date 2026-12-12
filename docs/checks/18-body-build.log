@@ -1,4 +1,3 @@
-# 18 body build v24
-python tools/build-body.py --app . --template tools/body-template-v24.md --out E:\AI接单\Clawhunt-2\delivery\solutions\Kestrel\3131-v24.md
-BUILD_OK chars=9949 A=6057 B=418 C=2787
+# v25 build-body.py
+BUILD_OK chars=9949 A=6226 B=70 C=3084
 EXIT=0

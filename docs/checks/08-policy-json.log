@@ -19,7 +19,8 @@
             "Sid": "BackupsWriteOnly",
             "Effect": "Allow",
             "Action": [
-                "oss:PutObject"
+                "oss:PutObject",
+                "oss:GetObject"
             ],
             "Resource": [
                 "acs:oss:*:*:${prefix}-${env}-backups/app/backups/*"
