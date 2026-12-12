@@ -1,13 +1,16 @@
-# 离线确定性自测（2026-12-12，v18）
-# command: E:/Git/bin/bash.exe scripts/run-local-checks.sh
-
+﻿# 10 offline selftest v21
+## command
+bash scripts/run-local-checks.sh
 == 1) offline-check.py 41 项断言（fixture）
-41 assertions, 0 failed
+41/0
 OFFLINE_CHECK_OK
 OFFLINE_EXIT=0
-
 == 2) offline-check.py 失败路径：fixture 不存在
+Traceback (most recent call last):
+  File "E:\AI接单\Clawhunt-2\delivery\work\3131\app\scripts\offline-check.py", line 2, in <module>
+    p=json.load(open(sys.argv[1],encoding="utf-8-sig"));R=p["resource_changes"];V=p["variables"]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'docs/checks/no-such-plan.json'
 OFFLINE_MISSING_EXIT=1
-
 SELFTEST_OK
 EXIT=0

@@ -11,7 +11,7 @@ modules/oss/            可复用模块（桶、生命周期、CORS、Referer、
   ram.tf                最小权限策略与角色绑定
   variables.tf          五个入参
   outputs.tf            桶名、对象前缀、策略名与策略正文
-envs/dev/               调用示例（provider 与 module 接线、tfvars 示例）
+envs/dev/               调用示例（provider、变量、module 接线；terraform.tfvars 提供 5 个值）
 policies/               渲染后的 RAM 策略 JSON（审计用）
 docs/lifecycle-rules.md 生命周期规则表
 docs/ac-evidence.md     四条验收标准的取证步骤与预期输出
@@ -66,7 +66,7 @@ terraform plan -out tfplan.bin
 terraform apply tfplan.bin
 ```
 
-也可以把五个变量写进 `envs/dev/terraform.tfvars`（参考同目录的 `terraform.tfvars.example`），效果与 `TF_VAR_*` 相同。
+五个变量已写在 `envs/dev/terraform.tfvars`（示例值），按需改值即可，效果与 `TF_VAR_*` 相同。
 远程状态用 OSS 后端，示例见 `envs/dev/backend.tf.example`：换成客户自有桶并开启加密与版本控制即可。
 
 ## 三桶与生命周期

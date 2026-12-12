@@ -327,19 +327,6 @@ Terraform will perform the following actions:
 
 Plan: 11 to add, 0 to change, 0 to destroy.
 
-Changes to Outputs:
-  + bucket_names    = {
-      + backups = "clawhunt-dev-backups"
-      + exports = "clawhunt-dev-exports"
-      + media   = "clawhunt-dev-media"
-    }
-  + object_prefixes = {
-      + backups = "app/backups/"
-      + exports = "app/exports/"
-      + media   = "app/media/"
-    }
-  + oss_policy_name = "clawhunt-dev-oss-app-access"
-
 Warning: Argument is deprecated
 
   with module.oss.alicloud_oss_bucket.media,

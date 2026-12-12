@@ -20,10 +20,10 @@ export TF_VAR_prefix=clawhunt TF_VAR_env=prod TF_VAR_kms_key_id=<KMS 主密钥 I
 export TF_VAR_cors_origins='["https://workbench.example.com"]' TF_VAR_app_role_name=clawhunt-app-prod
 terraform init -backend=false
 terraform apply
-terraform output bucket_names
+terraform state list | grep alicloud_oss_bucket
 ```
 
-`bucket_names` 输出三个桶名，后续命令用它替换示例里的 `clawhunt-prod-media` 等名字。
+`terraform state list` 可看到三个桶资源；桶名由 `local.name_prefix` 推导，形如 `clawhunt-prod-media`，后续命令按实际桶名替换。
 
 ## AC1 匿名 curl 访问任一桶内对象返回 403
 
@@ -48,7 +48,7 @@ curl -s https://clawhunt-prod-media.oss-cn-hangzhou.aliyuncs.com/app/media/probe
 ## AC2 plan 输出中 exports 桶生命周期规则为 7 天过期
 
 ```bash
-cd envs/dev                                          # 先按 terraform.tfvars.example 提供 5 个变量
+cd envs/dev                                          # terraform.tfvars 已给 5 个示例值，按账号改
 export TF_VAR_prefix=clawhunt TF_VAR_env=dev TF_VAR_kms_key_id=key-localcheck0001
 export TF_VAR_cors_origins='["https://app.example.com/*","https://www.example.com/*"]' TF_VAR_app_role_name=clawhunt-app-dev
 terraform plan -out tfplan.bin                      # 无需真实凭据，配置里没有 data source
