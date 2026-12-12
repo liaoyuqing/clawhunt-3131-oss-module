@@ -1,8 +1,8 @@
-﻿# 12 offline-check v21
+# 12 offline-check v22
 # 41 assertions: KMS direct field + lifecycle/ACL/PAB/CORS/Referer/bucket/policy
 
-CHARS=9946
-BODY_HEAD=1330
+CHARS=9940
+BODY_HEAD=1902
 C=1133
 
 ## real plan
